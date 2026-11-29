@@ -1112,7 +1112,7 @@ function defaults(){return {
     {id:uid(),date:'2026-11-27',title:'Shadowbeat w/ DJ Adam Scoppa + Melani Paganie',when:'9:00 PM · Cafe Bourbon Street · with Jeremy, Alli, and Cody'},
     {id:uid(),date:'2026-12-01',title:'Date with Nick',when:'TBD'},
     {id:uid(),date:'2026-12-05',title:'Bwoods Karaoke',when:''},
-    {id:uid(),date:'2026-12-06',title:'German Village Lights',when:'TBD'},
+    {id:uid(),date:'2026-12-06',title:'German Village Lights',when:'4–8 PM · free · German Village · markets open 3 PM'},
     {id:uid(),date:'2026-12-28',title:'Good Rev Show',when:'Rumba'}
   ],
   lists:{
@@ -1177,6 +1177,7 @@ if(!D)D=defaults();
 if(D.events){var _before=D.events.length;D.events=D.events.filter(function(e){return !(e.title==='Flight to Greenville'&&e.date==='2026-11-18')&&!(e.title==='Back in Columbus'&&e.date==='2026-11-22')});if(D.events.length!==_before){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}}
 if(D.events){var _before2=D.events.length;D.events=D.events.filter(function(e){return !(e.title==='King Serpent'&&e.date==='2026-12-04')});if(D.events.length!==_before2){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}}
 if(D.events){function addEv(ev){if(!D.events.some(function(x){return x.title===ev.title&&x.date===ev.date})){D.events.push(ev);try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}}addEv({id:uid(),date:'2026-12-05',title:'Bwoods Karaoke',when:''});addEv({id:uid(),date:'2026-12-28',title:'Good Rev Show',when:'Rumba'});addEv({id:uid(),date:'2026-11-27',title:'Darkwave show',when:'Cafe Bourbon Street · with Jeremy, Alli, and Cody'});addEv({id:uid(),date:'2026-12-01',title:'Date with Nick',when:'TBD'});addEv({id:uid(),date:'2026-12-06',title:'German Village Lights',when:'TBD'});}
+if(D.events){var _gvl=D.events.find(function(x){return x.title==='German Village Lights'&&x.date==='2026-12-06'});if(_gvl){_gvl.when='4–8 PM · free · German Village · markets open 3 PM';try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}}
 if(D.events){var _de=D.events.find(function(x){return x.title==='Darkwave show'&&x.date==='2026-11-27'});if(_de){_de.title='Shadowbeat w/ DJ Adam Scoppa + Melani Paganie';_de.when='9:00 PM · Cafe Bourbon Street · with Jeremy, Alli, and Cody';try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}}
 /* tidy: drop exact duplicate events (same title + date) */
 if(D.events){var _seen={},_n=D.events.length;D.events=D.events.filter(function(x){var k=x.date+'|'+x.title;if(_seen[k])return false;_seen[k]=1;return true});if(D.events.length!==_n){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}}
