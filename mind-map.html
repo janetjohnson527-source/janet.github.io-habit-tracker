@@ -602,6 +602,8 @@ body.dopen .wrappill{display:none}
 .starcards{display:grid;gap:10px;margin-top:10px}.starcard{border:2px solid var(--ink);border-radius:12px;padding:10px 12px}.starcard p{margin:6px 0 0;font-size:13px;line-height:1.45;white-space:pre-wrap}
 .starsum{display:grid;gap:6px;margin-top:4px}.ssrow{display:flex;gap:10px;align-items:flex-start;padding:7px 10px;border:2px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:10px}.ssrow>span{font-size:15px;line-height:1.2;flex:none;width:18px;text-align:center}.ssrow b{display:block;font-size:13px}.ssrow small{display:block;font-size:11.5px;opacity:.8;line-height:1.35}.ssrow.warn{border-style:dashed}
 .fbb{display:flex;gap:4px;flex:none}.fbb .btn{padding:3px 8px;font-size:13px;line-height:1}
+.tmrw{border:2px dashed color-mix(in srgb,currentColor 35%,transparent);border-radius:12px;padding:10px 12px;margin:6px 0 10px}
+.recap{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}.recap div{border:2px solid currentColor;border-radius:12px;padding:10px;text-align:center}.recap b{display:block;font-size:22px;line-height:1.1}.recap small{font-size:11px;opacity:.8}
 .ltsec{margin-top:16px;padding-top:12px;border-top:2px dashed color-mix(in srgb,currentColor 30%,transparent)}
 .ltlist{display:grid;gap:8px;margin-top:8px;max-height:46vh;overflow:auto;padding-right:4px}
 .ltcard{border:2px solid currentColor;border-radius:12px;padding:9px 12px;margin-top:8px}.ltlist .ltcard{margin-top:0}.ltcard.dim{opacity:.5}
@@ -1607,6 +1609,7 @@ function drawWrapped(b){var A=wrapAll(wrapOff),w=A.w,h=head(b,'Your month across
   // finished + added + life
   h+='<div class="cols">';
   h+='<div class="panel"><h2>Things you finished</h2>'+(finN?w.fin.map(function(f){return '<div class="row"><span class="ck on" style="pointer-events:none;--hc:'+tAccent()+'">✓</span><div class="t"><span>'+(f.pri?'★ ':'')+esc(f.t)+'</span><small>'+esc(f.b)+'</small></div></div>'}).join(''):'<p class="note">Nothing checked off in your lists '+(w.cur?'yet this month':'this month')+'. Check-offs are dated from Nov 3 on, so they show up here.</p>')+'</div>';
+  var wwins=(D.wins||[]).filter(function(x){return x.d.slice(0,7)===w.y+'-'+('0'+(w.m+1)).slice(-2)});if(wwins.length)h+='<div class="panel"><h2>🙌 Wins you logged</h2>'+wwins.map(function(x){return '<div class="row"><span style="font-size:20px">🙌</span><div class="t"><span>'+esc(x.t)+'</span><small>'+ltDate(x.d)+'</small></div></div>'}).join('')+'</div>';
   if(w.art&&w.art.length)h+='<div class="panel"><h2>🎨 Art progress</h2>'+w.art.map(function(o){return '<div class="row"><span style="font-size:20px">🎨</span><div class="t"><span>'+esc(o.t)+'</span><small>'+[o.L.length?o.L.length+' note'+(o.L.length===1?'':'s'):'',o.st.length?o.st.length+' step'+(o.st.length===1?'':'s')+' done':''].filter(Boolean).join(' · ')+'</small>'+o.L.slice(-3).reverse().map(function(l){return '<small style="font-weight:500">'+MON[parse(l.d).getMonth()]+' '+parse(l.d).getDate()+' — '+esc(l.t)+'</small>'}).join('')+(o.st.length?'<small style="font-weight:500">✓ '+o.st.map(function(x){return esc(x.t)}).join(' · ✓ ')+'</small>':'')+'</div></div>'}).join('')+'</div>';
   h+='<div class="panel"><h2>New on your mind</h2>'+(addN?'<p class="note" style="margin-top:0">'+addN+' new item'+(addN===1?'':'s')+(A.dumps?' · '+A.dumps+' from brain dumps':'')+'</p>'+A.added.slice(0,12).map(function(f){return '<div class="row"><div class="t"><span>'+esc(f.t)+'</span><small>'+esc(f.b)+'</small></div></div>'}).join('')+(addN>12?'<p class="note">+ '+(addN-12)+' more</p>':''):'<p class="note">New list items and brain dumps are dated from Nov 4 on, so they’ll show up here.</p>')+'</div>';
   var life=w.ev.map(function(e){return [e.date,esc(e.title)]}).concat(w.ps.map(function(x){return [x,'Period started']}),w.nl.map(function(x){return [x,'Fresh nails 💅']}),(D.nails.offLog||[]).filter(function(x){return x.slice(0,7)===ymd(new Date(w.y,w.m,1)).slice(0,7)}).map(function(x){return [x,'Took nails off']}),A.have.map(function(f){return [f.haveOn,'Got: '+esc(f.t)]}))
@@ -1821,12 +1824,87 @@ function drawEndeavors(b){
 /* ============ helper ============ */
 var HKEY='janet-mind-map-helper-mini';
 function hasDone(id,d){return hDone(ymd(d||TODAY)).indexOf(id)>-1}
+/* ===== smarter cheers, wins log, recap, check-ins, insights, plan tomorrow ===== */
+function ordN(n){var s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
+function dayPct(d){var of=dailyHabits().length||1;return dailyDone(hDone(ymd(d)))/of}
+function habitRun(id,from){var run=0,d=new Date(from);while(hDone(ymd(d)).indexOf(id)>-1&&run<500){run++;d=addDays(d,-1)}return run}
+function habitBestRunBefore(id,before,days){var best=0,cur=0;for(var i=days;i>=1;i--){var d=addDays(before,-i);if(hDone(ymd(d)).indexOf(id)>-1){cur++;if(cur>best)best=cur}else cur=0}return best}
+function habitTotal(id,upto){var n=0,H=D.hlog||{};Object.keys(D.hov||{}).length;for(var i=0;i<400;i++){var d=addDays(upto,-i);if(hDone(ymd(d)).indexOf(id)>-1)n++}return n}
+function winsLogged(fromYmd){return (D.wins||[]).filter(function(w){return w.d>=fromYmd})}
+function smartCheers(add,ctx){var td=ymd(TODAY),t=todayStats(),p=period(),low=p.phase==='mens'||p.phase==='lut',hi=p.phase==='foll'||p.phase==='ovu',wdN=DOW[TODAY.getDay()];
+  try{// 1. compare to you: best same weekday in 4 weeks
+    if(t.n>=3){var prev=[1,2,3,4].map(function(w){return dailyDone(hDone(ymd(addDays(TODAY,-7*w))))});if(t.n>Math.max.apply(null,prev))add(['home','habits'],7,'📈','Best '+wdN+' in a month — '+t.n+' habits done (last 4 '+wdN+'s topped out at '+Math.max.apply(null,prev)+').')}
+    // week vs last week, same point in the week
+    var ws=weekStart(TODAY),dow=(TODAY.getDay()+6)%7,a=0,b=0;for(var k=0;k<=dow;k++){a+=dailyDone(hDone(ymd(addDays(ws,k))));b+=dailyDone(hDone(ymd(addDays(ws,k-7))))}
+    if(dow>=1&&a-b>=4)add(['home'],6,'📈','You’re '+(a-b)+' check-offs ahead of this point last week.');
+    // personal-best streaks
+    dailyHabits().forEach(function(h){var run=habitRun(h.id,hasDone(h.id)?TODAY:addDays(TODAY,-1));if(run>=4){var pb=habitBestRunBefore(h.id,addDays(TODAY,-run),180);if(run>pb&&pb>=2)add(['home','habits'],8,'🏆',h.name+' '+run+' days in a row — your longest yet!')}});
+  }catch(e){}
+  try{// 2. comebacks
+    dailyHabits().forEach(function(h){if(!hasDone(h.id))return;var gap=0;for(var i=1;i<=30;i++){if(hDone(ymd(addDays(TODAY,-i))).indexOf(h.id)>-1)break;gap++}if(gap>=4&&gap<30)add(['home','habits'],7,'💛','Welcome back — first '+h.name.toLowerCase()+' in '+gap+' days. That counts.')});
+  }catch(e){}
+  try{// 3. cycle-aware
+    if(low&&t.n>=3&&t.n<t.of)add(['home','habits'],6,'💛',t.n+' habits on a '+PH[p.phase].n.toLowerCase()+' day — that counts double. Be proud of that.');
+    if(hi&&t.n===t.of&&t.of)add(['home','habits'],8,'🚀','Perfect day in your '+PH[p.phase].n.toLowerCase()+' phase — you’re on fire!');
+    var dn=0;['todo','tobuy','art','hobbies','endeavors'].forEach(function(k){(D.lists[k]||[]).forEach(function(s){s.items.forEach(function(it){if(it.done&&it.doneOn===td)dn++})})});
+    if(dn>=2)add(['home','todo'],low?7:6,'🎉',dn+' things crossed off today'+(low?' — on a low-energy day, too!':'!'));
+  }catch(e){}
+  try{// 4. milestones (this week)
+    var w0=weekStart(TODAY),ML=[];dailyHabits().forEach(function(h){var tot=habitTotal(h.id,TODAY),wk=0;for(var i=0;i<=((TODAY.getDay()+6)%7);i++){if(hDone(ymd(addDays(w0,i))).indexOf(h.id)>-1)wk++}
+      [25,50,100,150,200,300,365].forEach(function(m){if(tot>=m&&tot-wk<m)ML.push({m:m,n:h.name.toLowerCase()})})});
+    if(ML.length===1)add(['home','habits'],8,'🏅',ordN(ML[0].m)+' time logging '+ML[0].n+'! Milestone unlocked.');else if(ML.length>1){ML.sort(function(a,b){return b.m-a.m});add(['home','habits'],8,'🏅',ML.length+' milestones this week — '+ML.slice(0,3).map(function(x){return ordN(x.m)+' '+x.n}).join(', ')+(ML.length>3?' + more':'')+'!')}
+    if(D.habits.some(function(h){return h.id==='water'})){var wdays=0,dim=TODAY.getDate();for(var i2=1;i2<=dim;i2++){if(hDone(ymd(new Date(TODAY.getFullYear(),TODAY.getMonth(),i2))).indexOf('water')>-1)wdays++}if(wdays>=20)add(['home','habits'],7,'💧','Water goal hit '+wdays+' days this month — hydration queen.')}
+    (D.lists.tobuy||[]).forEach(function(s){if(s.items.length>=3&&s.items.every(function(it){return it.done})&&s.items.some(function(it){return it.doneOn&&daysBetween(parse(it.doneOn),TODAY)<=3}))add(['home','tobuy'],7,'🛒',s.name+' list all cleared!')});
+  }catch(e){}
+  try{// 6. logged wins
+    var wl=winsLogged(ymd(weekStart(TODAY)));if(wl.length)add(['home'],8,'🙌',wl.length+' win'+(wl.length===1?'':'s')+' logged this week — latest: '+wl[wl.length-1].t+'.');
+    // 7. recap
+    if(TODAY.getDay()===0)add(['home'],9,'🗓️','Your week in review is ready — tap to see it.',null,null,'recap');
+    if(TODAY.getDay()===1)add(['home'],5,'🗓️','Last week’s recap is ready — tap to see it.',null,null,'recap1');
+  }catch(e){}
+  try{// 9. insights
+    insightTips().forEach(function(x){add(['home','habits'],x.p,'💡',x.t)});
+  }catch(e){}}
+function insightTips(){var out=[],seed=Math.floor(TODAY.getTime()/864e5);
+  var H=dailyHabits(),rows=[];H.forEach(function(h){var wd=[0,0],we=[0,0];for(var i=1;i<=56;i++){var d=addDays(TODAY,-i),on=hDone(ymd(d)).indexOf(h.id)>-1,isWe=d.getDay()===0||d.getDay()===6;if(isWe){we[1]++;if(on)we[0]++}else{wd[1]++;if(on)wd[0]++}}
+    var a=wd[1]?wd[0]/wd[1]:0,b=we[1]?we[0]/we[1]:0;if((wd[0]+we[0])>=6&&Math.abs(a-b)>=0.3)rows.push({t:'You do '+h.name.toLowerCase()+' way more on '+(a>b?'weekdays':'weekends')+' ('+Math.round(Math.max(a,b)*100)+'% vs '+Math.round(Math.min(a,b)*100)+'%).'+(a>b?' Weekends might need a reminder.':''),p:4})});
+  var by=[0,0,0,0,0,0,0].map(function(){return [0,0]});for(var i=1;i<=56;i++){var d=addDays(TODAY,-i),v=dayPct(d);if(v>0||i<=28){by[d.getDay()][0]+=v;by[d.getDay()][1]++}}
+  var av=by.map(function(x,i){return {i:i,v:x[1]?x[0]/x[1]:0}}).sort(function(a,b){return b.v-a.v});if(av[0].v>0.2&&av[0].v-av[6].v>=0.2)rows.push({t:DOW[av[0].i]+'s are your strongest habit day; '+DOW[av[6].i]+'s are the toughest.',p:3});
+  try{var st=(D.period.starts||[]).slice(-6),pre=[],all=[];st.forEach(function(s){var sd=parse(s);[1,2].forEach(function(k){var d=addDays(sd,-k);if(d<TODAY)pre.push(dayPct(d))})});for(var j=1;j<=60;j++)all.push(dayPct(addDays(TODAY,-j)));
+    var mp=pre.length?pre.reduce(function(a,b){return a+b},0)/pre.length:0,ma=all.reduce(function(a,b){return a+b},0)/all.length;if(pre.length>=2&&ma>0.15&&ma-mp>=0.15)rows.push({t:'Your habits usually dip the 2 days before your period ('+Math.round(mp*100)+'% vs '+Math.round(ma*100)+'% normally) — totally normal, plan light.',p:5})}catch(e){}
+  if(!rows.length)return [];return [rows[seed%rows.length]]}
+function weekRecap(off){var ws=addDays(weekStart(TODAY),7*off),we=addDays(ws,6),end=we<TODAY?we:TODAY,days=daysBetween(ws,end)+1,tot=0,best=null,of=dailyHabits().length||1;
+  for(var i=0;i<days;i++){var d=addDays(ws,i),n=dailyDone(hDone(ymd(d)));tot+=n;if(!best||n>best.n)best={d:d,n:n}}
+  var a=ymd(ws),b=ymd(we),inW=function(x){return x&&x>=a&&x<=b},fin=[];['todo','tobuy','art','hobbies','endeavors'].forEach(function(k){(D.lists[k]||[]).forEach(function(s){s.items.forEach(function(it){if(it.done&&inW(it.doneOn))fin.push(it.t)})})});
+  var art=0,steps=0;(D.lists.art||[]).forEach(function(s){s.items.forEach(function(it){(it.log||[]).forEach(function(l){if(inW(l.d))art++});(it.steps||[]).forEach(function(x){if(x.done&&inW(x.doneOn))steps++})})});
+  var water=0;for(var j=0;j<days;j++)if(hDone(ymd(addDays(ws,j))).indexOf('water')>-1)water++;
+  var wins=(D.wins||[]).filter(function(w){return inW(w.d)}),weekly=D.habits.filter(function(h){return h.weekly}).map(function(h){return h.name+' '+weeklyCount(h,end)+'/'+h.weekly});
+  return {ws:ws,we:we,days:days,avg:Math.round(tot/(days*of)*100),tot:tot,best:best,fin:fin,art:art,steps:steps,water:water,wins:wins,weekly:weekly}}
+function openRecap(off){var R=weekRecap(off||0),HL=null;try{HL=starHeadline()}catch(e){}
+  var h='<h2>🗓️ '+(off?'Last week':'Your week')+'</h2><p class="note" style="margin-top:0">'+ltDate(ymd(R.ws))+' – '+ltDate(ymd(R.we))+'</p><div class="recap">'+
+    [[R.avg+'%','habits on average'],[R.tot,'habit check-offs'],[R.fin.length,'things crossed off'],[R.water+'/'+R.days,'water-goal days'],[R.art+R.steps,'art updates'],[R.wins.length,'wins logged']].map(function(x){return '<div><b>'+x[0]+'</b><small>'+x[1]+'</small></div>'}).join('')+'</div>';
+  if(R.best&&R.best.n)h+='<p>🌟 <b>Best day:</b> '+DOW[R.best.d.getDay()]+' '+ltDate(ymd(R.best.d))+' — '+R.best.n+' habits.</p>';
+  if(R.weekly.length)h+='<p>💪 <b>Weekly habits:</b> '+esc(R.weekly.join(' · '))+'</p>';
+  if(R.fin.length)h+='<p>✅ <b>Crossed off:</b> '+esc(R.fin.slice(0,8).join(' · '))+(R.fin.length>8?' + '+(R.fin.length-8)+' more':'')+'</p>';
+  if(R.wins.length)h+='<p>🙌 <b>Wins:</b> '+esc(R.wins.map(function(w){return w.t}).join(' · '))+'</p>';
+  if(HL)h+='<p class="ltquote">'+esc(HL.t)+'</p><p class="note" style="margin-top:0">'+esc(HL.lab)+'</p>';
+  openModal(h+'<div class="add"><button class="btn white" id="rcother">'+(off?'This week so far':'Last week')+'</button><button class="btn white" data-act="close">Close</button></div>');
+  $('#rcother').addEventListener('click',function(){openRecap(off?0:-1)})}
+function openWinLog(){var L=(D.wins||[]).slice().reverse().slice(0,30),auto=winsList();
+  openModal('<h2>🙌 Wins</h2><p class="note" style="margin-top:0">Log anything that felt like a win — even if it was never on a list.</p><form class="add" id="winf"><input placeholder="e.g. called the doctor, Petunia let me pet her" aria-label="win"><button class="btn">＋ Log it</button></form>'+
+    (L.length?'<h3 class="planh">Logged</h3>'+L.map(function(w){return '<div class="row"><span>🙌</span><div class="t"><span>'+esc(w.t)+'</span><small>'+(w.d===ymd(TODAY)?'today':ltDate(w.d))+'</small></div><button class="x" data-wdel="'+w.id+'" aria-label="remove">✕</button></div>'}).join(''):'')+
+    (auto.length?'<h3 class="planh">Checked off</h3>'+auto.slice(0,20).map(function(x){return '<div class="row"><span>✓</span><div class="t"><span>'+esc(x[1])+'</span><small>'+esc(x[0])+'</small></div></div>'}).join(''):'')+'<div class="add"><button class="btn white" data-act="close">Close</button></div>');
+  var f=$('#winf');f.querySelector('input').focus();f.addEventListener('submit',function(e){e.preventDefault();var v=f.querySelector('input').value.trim();if(!v)return;(D.wins=D.wins||[]).push({id:uid(),d:ymd(TODAY),t:v});save();cheerPill();toast('🙌 Win logged!');openWinLog()});
+  $('#mpanel').querySelectorAll('[data-wdel]').forEach(function(b){b.addEventListener('click',function(){D.wins=(D.wins||[]).filter(function(w){return w.id!==b.dataset.wdel});save();openWinLog()})})}
+function staleTodo(){var td=ymd(TODAY),fs=D.firstSeen=D.firstSeen||{},K=D.keepOn||{},out=null,ch=false;(D.lists.todo||[]).forEach(function(s,si){s.items.forEach(function(it){if(it.done)return;if(!fs[it.id]){fs[it.id]=it.addedOn||td;ch=true}
+  var age=daysBetween(parse(fs[it.id]),TODAY);if(age<21||it.pri||(K[it.id]&&daysBetween(parse(K[it.id]),TODAY)<21))return;if(!out||age>out.age)out={it:it,si:si,age:age}})});if(ch)save();return out}
 function helperTips(ctx){
   var T=[],n=nails(),u=upcoming(),p=period(),ph=PH[p.phase],t=todayStats();
   var low=p.phase==='mens'||p.phase==='lut';
   var moved=hasDone('strength')||hasDone('walk')||hasDone('stretch');
   var fn=fashionNeeds().length;
-  function add(where,prio,ic,txt,go,url){if(where.indexOf(ctx)>-1||where.indexOf('*')>-1)T.push({prio:prio,ic:ic,txt:txt,go:go,url:url})}
+  function add(where,prio,ic,txt,go,url,act){if(where.indexOf(ctx)>-1||where.indexOf('*')>-1)T.push({prio:prio,ic:ic,txt:txt,go:go,url:url,act:act})}
+  try{smartCheers(add,ctx)}catch(e){}
   // same-day collisions
   var nd=ymd(n.next),evs=D.events.filter(function(e){return e.date===nd});
   if(evs.length&&n.days>=0&&n.days<=10)add(['home','nails','upcoming','period'],9,'📅','Nails + '+evs[0].title+' both land on '+nice(n.next)+' — book nails early, keep that evening light.',ctx==='nails'?'upcoming':'nails');
@@ -2322,18 +2400,22 @@ function openAstroEdit(t,fromStars){var lab={d:'Today’s horoscope',w:'This wee
   var c=$('#astroclr');if(c)c.addEventListener('click',function(){delete astro()[t][astroKey(t)];save();wrapPill();fromStars?openStars():openPlan()})}
 
 /* ===== Cheers (wins + heads-ups) vs Next up (ideas) ===== */
-var CHEER_WIN=['💪','🌟','🔥','📈','🌅','🎨','💧','💫'],CHEER_NEAR=['🏁','✅','🌱'],CHEER_HEADS=['📅','💅','🎟️','🩸','🔮','📝'];
+var CHEER_WIN=['💪','🌟','🔥','📈','🌅','🎨','💧','💫','🏆','💛','🚀','🎉','🏅','🛒','🙌','🗓️'],CHEER_INS=['💡'],CHEER_NEAR=['🏁','✅','🌱'],CHEER_HEADS=['📅','💅','🎟️','🩸','🔮','📝'];
 function cheerKind(x){if(x.star)return null;var hl=/^(\d+) daily habits left/.exec(x.txt);if(hl&&+hl[1]>4)return null;if(x.ic==='✨')return /^Your stars/.test(x.txt)?null:/Perfect day/.test(x.txt)?'win':'near';
-  if(CHEER_WIN.indexOf(x.ic)>-1)return 'win';if(CHEER_NEAR.indexOf(x.ic)>-1)return 'near';if(CHEER_HEADS.indexOf(x.ic)>-1)return 'heads';return null}
-function cheerTips(ctx){var t=[];try{t=helperTips(ctx)}catch(e){}return t.filter(function(x){return cheerKind(x)})}
+  if(CHEER_WIN.indexOf(x.ic)>-1)return 'win';if(CHEER_INS.indexOf(x.ic)>-1)return 'ins';if(CHEER_NEAR.indexOf(x.ic)>-1)return 'near';if(CHEER_HEADS.indexOf(x.ic)>-1)return 'heads';return null}
+function cheerTips(ctx){var t=[];try{t=helperTips(ctx)}catch(e){}t=t.filter(function(x){return cheerKind(x)});var CS=D.cheerSeen||{},td=ymd(TODAY),seenTxt={};
+  t.forEach(function(x){var k=x.ic+x.txt.replace(/\d+/g,'#'),r=CS[k];x._k=k;x._p=x.prio-(r&&r.d!==td&&r.n>=2?3:0)});t=t.filter(function(x){if(seenTxt[x._k])return false;seenTxt[x._k]=1;return true});
+  t.sort(function(a,b){return b._p-a._p});var cap={win:4,ins:1,near:2,heads:3},cnt={};return t.filter(function(x){var k=cheerKind(x);cnt[k]=(cnt[k]||0)+1;return cnt[k]<=cap[k]})}
+function cheerMark(L){var CS=D.cheerSeen=D.cheerSeen||{},td=ymd(TODAY),y=ymd(addDays(TODAY,-1));L.forEach(function(x){var r=CS[x._k];if(r&&r.d===td)return;CS[x._k]={d:td,n:r&&r.d===y?r.n+1:1}});Object.keys(CS).forEach(function(k){if(daysBetween(parse(CS[k].d),TODAY)>14)delete CS[k]});save()}
 function ideaTips(ctx){var t=[];try{t=helperTips(ctx)}catch(e){}return t.filter(function(x){return !cheerKind(x)})}
 function cheerPill(){var b=$('#cpill');if(!b)return;var c=cheerTips('home'),wins=c.filter(function(x){return cheerKind(x)==='win'}).length;$('#cpcount').textContent=c.length;b.classList.toggle('ready',wins>0);b.style.display=c.length?'':'none'}
-function openCheers(){var c=cheerTips('home'),G={win:['🎉 Wins',[]],near:['🏁 Almost there',[]],heads:['👀 Heads up',[]]};c.forEach(function(x){G[cheerKind(x)][1].push(x)});
-  var h='<h2>✦ Cheers</h2><p class="note" style="margin-top:0">How you’re doing, and what’s coming up.</p>';
-  ['win','near','heads'].forEach(function(k){var L=G[k][1];if(!L.length)return;h+='<h3 class="planh">'+G[k][0]+'</h3>'+L.map(function(x){return '<div class="row"><span style="font-size:18px">'+x.ic+'</span><div class="t"><span>'+esc(x.txt)+'</span></div>'+(x.url?'<a class="btn white" style="text-decoration:none;color:var(--ink)" href="'+esc(x.url)+'" target="_blank" rel="noopener">Open ↗</a>':x.go?'<button class="btn white" data-go="'+x.go+'">Open</button>':'')+'</div>'}).join('')});
+function openCheers(){var c=cheerTips('home'),G={win:['🎉 Wins',[]],ins:['💡 Patterns',[]],near:['🏁 Almost there',[]],heads:['👀 Heads up',[]]};cheerMark(c);c.forEach(function(x){G[cheerKind(x)][1].push(x)});
+  var h='<h2>✦ Cheers</h2><p class="note" style="margin-top:0">How you’re doing, and what’s coming up.</p><div class="add" style="margin:0 0 6px"><button class="btn" id="cwin">🙌 ＋ Log a win</button><button class="btn white" id="crecap">🗓️ Week recap</button></div>';
+  ['win','ins','near','heads'].forEach(function(k){var L=G[k][1];if(!L.length)return;h+='<h3 class="planh">'+G[k][0]+'</h3>'+L.map(function(x){return '<div class="row"><span style="font-size:18px">'+x.ic+'</span><div class="t"><span>'+esc(x.txt)+'</span></div>'+(x.act?'<button class="btn white" data-cact="'+x.act+'">Open</button>':x.url?'<a class="btn white" style="text-decoration:none;color:var(--ink)" href="'+esc(x.url)+'" target="_blank" rel="noopener">Open ↗</a>':x.go?'<button class="btn white" data-go="'+x.go+'">Open</button>':'')+'</div>'}).join('')});
   if(!c.length)h+='<p class="note">Nothing new right now — log a few habits and the wins show up here.</p>';
   openModal(h+'<div class="add"><button class="btn white" data-act="close">Close</button></div>');
-  $('#mpanel').querySelectorAll('[data-go]').forEach(function(bt){bt.addEventListener('click',function(){closeModal();openDrawer(bt.dataset.go)})})}
+  $('#mpanel').querySelectorAll('[data-go]').forEach(function(bt){bt.addEventListener('click',function(){closeModal();openDrawer(bt.dataset.go)})});
+  $('#cwin').addEventListener('click',openWinLog);$('#crecap').addEventListener('click',function(){openRecap(TODAY.getDay()===1?-1:0)});$('#mpanel').querySelectorAll('[data-cact]').forEach(function(b){b.addEventListener('click',function(){openRecap(b.dataset.cact==='recap1'?-1:0)})})}
 /* ===== today's plan: priorities + energy + moon + retrograde + schedule ===== */
 var MERC_RX=[['2026-02-26','2026-03-20'],['2026-06-29','2026-07-23'],['2026-10-24','2026-11-13'],['2027-02-09','2027-03-03'],['2027-06-10','2027-07-04'],['2027-10-07','2027-10-28']];
 function mercRx(){var d=ymd(TODAY);for(var i=0;i<MERC_RX.length;i++){if(d>=MERC_RX[i][0]&&d<=MERC_RX[i][1])return {end:parse(MERC_RX[i][1])}}return null}
@@ -2369,6 +2451,7 @@ function todayPlan(){var p=period(),ph=p.phase,low=ph==='mens'||ph==='lut',hi=ph
     if(!weekend&&(K.errand||o.t.length<26)){sc+=1;if(!why.length)why.push('quick enough for after work')}
     var sw=why.filter(function(w){return /reading|moon in|transit|liked/.test(w)});if(sw.length&&why.indexOf(sw[0])>1){why.splice(why.indexOf(sw[0]),1);why.splice(1,0,sw[0])}
     o.sc=sc;o.why=why});
+  var TM=D.tmrw&&D.tmrw.d===ymd(TODAY)?D.tmrw.ids:[];items.forEach(function(o){if(TM.indexOf(o.id)>-1){o.sc+=8;o.why.unshift('you picked it last night')}});
   items.sort(function(a,b){return b.sc-a.sc});var picks=[],seenK={};items.forEach(function(o){if(picks.length>=3||o.sc<2)return;if(seenK[o.k]>=2)return;seenK[o.k]=(seenK[o.k]||0)+1;picks.push(o)});
   var ctx=[{ic:'🩸',t:PH[ph].n+' · day '+cdMod(p.day),d:low?'lower-energy phase — fewer, smaller things':'energy is up — good for a bigger task'},{ic:mo.ic,t:mo.n,d:mo.tip}];
   if(rx)ctx.push({ic:'☿',t:'Mercury retrograde',d:'until '+nice(rx.end)+' — double-check plans, back up your data, finish before starting'});
@@ -2379,6 +2462,7 @@ function todayPlan(){var p=period(),ph=p.phase,low=ph==='mens'||ph==='lut',hi=ph
   var t=todayStats();if(t.of-t.n>0)heads.push({ic:'✅',t:(t.of-t.n)+' daily habits left today',go:'habits'});
   var lowPick=items.filter(function(o){var K=o.k==='tobuy'?{errand:true}:taskKind(o.t+' '+o.note);return !K.big&&picks.indexOf(o)<0})[0]||null,upPick=items.filter(function(o){var K=taskKind(o.t+' '+o.note);return o.k!=='tobuy'&&K.big&&picks.indexOf(o)<0})[0]||null;
   return {picks:picks,ctx:ctx,heads:heads,low:lowPick,up:upPick}}
+function tomorrowPlan(){var keep=TODAY;TODAY=addDays(keep,1);try{return todayPlan()}finally{TODAY=keep}}
 function openPlan(){var P=todayPlan(),h='<h2>✦ Next up</h2><p class="note" style="margin-top:0">'+nice(TODAY)+' — ideas based on your priorities, energy, the moon, your stars and your schedule. Take what helps.</p>';
   var cu=upcoming().filter(function(e){return daysBetween(TODAY,parse(e.date))<=14}).slice(0,4);
   var cuL=cu.map(function(e){return {d:e.date,h:'<div class="row"><span style="font-size:18px">📅</span><div class="t"><span>'+esc(e.title)+'</span><small>'+evWhen(e)+(e.when?' · '+esc(e.when):'')+'</small></div><button class="btn white" data-go="upcoming">Open</button></div>'}});
@@ -2387,6 +2471,11 @@ function openPlan(){var P=todayPlan(),h='<h2>✦ Next up</h2><p class="note" sty
   h+='<h3 class="planh" style="margin-top:6px">Coming up</h3>'+(cuL.length?cuL.map(function(x){return x.h}).join(''):'<p class="note">Nothing on the calendar in the next two weeks.</p>');
   h+='<h3 class="planh">The vibe today</h3><div class="planctx">'+P.ctx.map(function(c){return '<div><span>'+c.ic+'</span><b>'+esc(c.t)+'</b><small>'+esc(c.d)+'</small></div>'}).join('')+'</div>';
   var AN=astroNow(),ATh=astroThemes();h+='<h3 class="planh">✨ Your stars</h3><div class="astrorow">'+[['d','Today'],['w','This week'],['m','This month']].map(function(x){var tx=AN[x[0]];return '<button class="astrocard'+(tx?' has':'')+'" data-astro="'+x[0]+'"><b>'+x[1]+'</b><small>'+(tx?esc(astroSnip(tx,120)):'+ paste horoscope')+'</small></button>'}).join('')+'</div>'+starSummary();
+  var night=new Date().getHours()>=20&&ymd(new Date())===ymd(TODAY),TMr=D.tmrw&&D.tmrw.d===ymd(addDays(TODAY,1))?D.tmrw.ids:null;
+  if(night){var TP=tomorrowPlan(),tp=TP.picks.slice(0,3);h+='<div class="tmrw"><h3 class="planh" style="margin-top:0">🌙 Tomorrow’s 3</h3><p class="note" style="margin:0 0 6px">'+(TMr?'Locked in for tomorrow — they’ll be first in your ideas.':'Plan tonight, wake up knowing. Based on tomorrow’s calendar, cycle day, moon and stars.')+'</p>'+
+    tp.map(function(o){return '<div class="row"><span style="font-size:18px">'+(TMr&&TMr.indexOf(o.id)>-1?'✓':'☾')+'</span><div class="t"><span>'+esc(o.t)+'</span><small>'+esc(o.b)+(o.why.length?' · '+esc(o.why.filter(function(w){return w!=='you picked it last night'}).slice(0,2).join(', ')):'')+'</small></div></div>'}).join('')+
+    (tp.length?'<div class="add" style="margin-top:6px"><button class="btn" id="tmlock" data-ids="'+tp.map(function(o){return o.id}).join(',')+'">'+(TMr?'Update tomorrow’s 3':'🔒 Lock in tomorrow’s 3')+'</button></div>':'')+'</div>'}
+  var stl=staleTodo();if(stl)h+='<div class="tmrw"><h3 class="planh" style="margin-top:0">🧹 Still want this?</h3><div class="row"><span style="font-size:18px">❔</span><div class="t"><span>'+esc(stl.it.t)+'</span><small>On your To Do for '+stl.age+' days — keep it, snooze it, or let it go.</small></div></div><div class="add" style="margin-top:6px"><button class="btn white" data-stale="keep" data-id="'+stl.it.id+'" data-si="'+stl.si+'">Keep</button><button class="btn white" data-stale="snooze" data-id="'+stl.it.id+'" data-si="'+stl.si+'">Snooze 2 wks</button><button class="btn white" data-stale="drop" data-id="'+stl.it.id+'" data-si="'+stl.si+'">Let it go</button></div></div>';
   h+='<h3 class="planh">Ideas for right now</h3>'+(P.picks.length?P.picks.map(function(o,i){return '<div class="row"><span style="font-size:18px">✦</span><div class="t"><span>'+(o.pri?'★ ':'')+esc(o.t)+'</span><small>'+esc(o.b)+(o.why.length?' · '+esc(o.why.slice(0,2).join(', ')):'')+'</small></div><span class="fbb"><button class="btn white" data-ifb="1" data-id="'+o.id+'" data-th="'+(o.th||[]).concat(['k:'+o.k]).join(',')+'" title="Fits today — more like this">👍</button><button class="btn white" data-ifb="-1" data-id="'+o.id+'" data-th="'+(o.th||[]).concat(['k:'+o.k]).join(',')+'" title="Not today — hide it and learn">👎</button></span>'+(o.pri?'':'<button class="btn white" data-pstar="'+o.id+'" data-k="'+o.k+'" data-si="'+o.si+'">★</button>')+'<button class="btn" data-go="'+o.k+'">Open</button></div>'}).join(''):'<p class="note">Nothing pressing — star a few things and they’ll show up here.</p>');
   function pickRow(o,lab){return '<div class="row"><span style="font-size:18px">'+lab+'</span><div class="t"><span>'+(o.pri?'★ ':'')+esc(o.t)+'</span><small>'+esc(o.b)+(o.why.length?' · '+esc(o.why.slice(0,2).join(', ')):'')+'</small></div><button class="btn" data-go="'+o.k+'">Open</button></div>'}
   if(P.low||P.up)h+='<h3 class="planh">Fits your energy</h3>'+(P.low?pickRow(P.low,'🌙'):'').replace('<small>','<small>If you’re low today · ')+(P.up?pickRow(P.up,'⚡'):'').replace('<small>','<small>If you’re up for more · ');
@@ -2395,6 +2484,11 @@ function openPlan(){var P=todayPlan(),h='<h2>✦ Next up</h2><p class="note" sty
   if(more.length)h+='<h3 class="planh">More ideas</h3>'+more.map(function(x){return '<div class="row"><span style="font-size:18px">'+x.ic+'</span><div class="t"><span>'+esc(x.txt)+'</span></div>'+(x.go?'<button class="btn white" data-go="'+x.go+'">Open</button>':x.url?'<a class="btn white" style="text-decoration:none;color:var(--ink)" href="'+esc(x.url)+'" target="_blank" rel="noopener">Open ↗</a>':'')+'</div>'}).join('');
   openModal(h+'<div class="add"><button class="btn white" data-act="close">Close</button></div>');
   var mp=$('#mpanel');mp.querySelectorAll('[data-astro]').forEach(function(bt){bt.addEventListener('click',function(){openAstroEdit(bt.dataset.astro)})});mp.querySelectorAll('[data-go]').forEach(function(bt){bt.addEventListener('click',function(){closeModal();openDrawer(bt.dataset.go)})});
+  var tl=$('#tmlock');if(tl)tl.addEventListener('click',function(){D.tmrw={d:ymd(addDays(TODAY,1)),ids:tl.dataset.ids.split(',')};save();toast('🔒 Tomorrow’s 3 locked in');openPlan()});
+  mp.querySelectorAll('[data-stale]').forEach(function(b){b.addEventListener('click',function(){var v=b.dataset.stale,id=b.dataset.id;D.keepOn=D.keepOn||{};
+    if(v==='drop'){var sct=D.lists.todo[+b.dataset.si];sct.items.forEach(function(x){if(x.id===id){D.removedItems=D.removedItems||{};D.removedItems[itemKey('todo',x.t)]=ymd(TODAY)}});sct.items=sct.items.filter(function(x){return x.id!==id});toast('Let it go 🍃')}
+    else if(v==='snooze'){D.keepOn[id]=ymd(addDays(TODAY,-7));D.ideaSnooze=D.ideaSnooze||{};toast('Snoozed for 2 weeks')}else{D.keepOn[id]=ymd(TODAY);toast('Kept ✓')}
+    save();openPlan()})});
   mp.querySelectorAll('[data-ifb]').forEach(function(bt){bt.addEventListener('click',function(){var v=+bt.dataset.ifb;D.ideaFb=D.ideaFb||{};(bt.dataset.th||'').split(',').filter(Boolean).forEach(function(k){D.ideaFb[k]=Math.max(-6,Math.min(6,(D.ideaFb[k]||0)+v))});if(v<0){D.ideaSnooze=D.ideaSnooze||{};D.ideaSnooze[bt.dataset.id]=ymd(TODAY)}save();toast(v>0?'👍 Got it — more like this':'👎 Hidden for today — I’ll lean away from that');openPlan()})});
   mp.querySelectorAll('[data-pstar]').forEach(function(bt){bt.addEventListener('click',function(){var it=findItem(bt.dataset.k,+bt.dataset.si,bt.dataset.pstar);if(it){it.pri=true;it.priOn=ymd(TODAY);save();toast('★ '+it.t);bt.outerHTML='<span class="note" style="margin:0">★</span>';renderHome();if(SCENES[theme])renderScene()}})});
   mp.querySelectorAll('[data-mstar]').forEach(function(bt){bt.addEventListener('click',function(){var c=priCands().filter(function(x){return x.id===bt.dataset.mstar})[0];if(c){starCand(c);toast('★ '+c.t);bt.outerHTML='<span class="note" style="margin:0">★ starred</span>';renderHome();if(SCENES[theme])renderScene()}})})}
@@ -2596,7 +2690,7 @@ $('#sceneInner').addEventListener('click',function(e){var b=e.target.closest('[d
   if(a==='next'){openPlan();return}
   if(a==='dump'){$('#dumpBtn').click();return}
   if(a==='where'){$('#nextBtn').click();return}
-  if(a==='wins'){var w=winsList();openModal('<h2>Wins ★</h2>'+(w.length?w.map(function(x){return '<div class="row"><span>✓</span><div class="t"><span>'+esc(x[1])+'</span><small>'+esc(x[0])+'</small></div></div>'}).join(''):'<p class="note">Nothing checked off yet — your wins show up here.</p>')+'<div class="add"><button class="btn white" data-act="close">Close</button></div>');return}
+  if(a==='wins'){openWinLog();return;var w=winsList();openModal('<h2>Wins ★</h2>'+(w.length?w.map(function(x){return '<div class="row"><span>✓</span><div class="t"><span>'+esc(x[1])+'</span><small>'+esc(x[0])+'</small></div></div>'}).join(''):'<p class="note">Nothing checked off yet — your wins show up here.</p>')+'<div class="add"><button class="btn white" data-act="close">Close</button></div>');return}
   if(a==='more'){openModal('<h2>Open your mind map</h2><div class="morelist"><button data-mk="wrapped" style="--c:#ffe08a">✨ Wrapped<small>'+esc(wrapLabel())+'</small></button>'+BUCKETS.map(function(bk,i){var s=summary(bk.k);return '<button data-mk="'+bk.k+'" style="--c:'+pal(i,bk)[0]+'">'+esc(bk.name)+(bk.ext?' ↗':'')+'<small>'+esc(s.num+' '+s.unit)+'</small></button>'}).join('')+'</div><div class="add"><button class="btn white" data-act="close">Close</button></div>');
     $('#mpanel').querySelectorAll('[data-mk]').forEach(function(bt){bt.addEventListener('click',function(){closeModal();var mk=bt.dataset.mk;if(mk==='money')window.open(D.moneyUrl,'_blank','noopener');else openDrawer(mk)})});return}
 });
