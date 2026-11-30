@@ -171,6 +171,9 @@ textarea.field{border-radius:14px;min-height:110px;resize:vertical;width:100%}
 .cal .d.today{box-shadow:inset 0 0 0 3px var(--ink)}
 .cal .d.empty{border:0;background:none}
 .cal .d.dim{opacity:.4}
+.cal .d small{color:inherit!important;opacity:.9}
+.upcal .cal .d.dim{opacity:1;background-image:repeating-linear-gradient(135deg,transparent 0 7px,rgba(127,127,127,.13) 7px 8px)}
+.upcal .cal .d .ucstar{color:inherit!important;background:transparent!important;opacity:1!important}
 .upcal .cal .d{min-height:78px;cursor:pointer;transition:transform .12s}.upcal .cal .d:not(.empty):hover{transform:translateY(-2px)}
 .upcal .cal .d .ev{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;font-weight:700;padding:2px 6px;margin-top:4px;border-radius:6px;line-height:1.3}
 .upcal .cal .d .ucstar{background:transparent;border:1.5px dashed currentColor;font-weight:600;opacity:.85}
@@ -178,7 +181,7 @@ textarea.field{border-radius:14px;min-height:110px;resize:vertical;width:100%}
 .ucleg{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px}.ucleg.star{border:1.5px dashed currentColor}
 form.flash{animation:upflash .9s}@keyframes upflash{0%,100%{transform:none}30%{transform:scale(1.02)}}
 .dots{display:flex;flex-wrap:wrap;gap:2px;margin-top:3px}.dots i{width:8px;height:8px;border-radius:50%}
-.ev{display:inline-block;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:1px 7px;font-size:10px;font-weight:800;margin-top:3px}
+.ev{display:inline-block;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:1px 7px;font-size:10px;font-weight:800;margin-top:3px;color:#1b1714}
 .bars{display:flex;gap:8px;align-items:flex-end;height:170px;margin-top:10px}
 .bars div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:11px;font-weight:700;height:100%}
 .bars i{display:block;background:var(--c,var(--teal));border:2px solid var(--ink);border-radius:8px 8px 0 0;margin-bottom:4px;min-height:2px}
@@ -1201,10 +1204,17 @@ if(D.fashion && !D.fashion.some(function(f){return f.t==='White off-the-shoulder
 if(D.fashion && !D.fashion.some(function(f){return f.t==='Quarter zip sweaters'})){D.fashion.push({id:uid(),t:'Quarter zip sweaters',spec:'Quarter zip, sweater / sweatshirt. Color / weight TBD. Needs an image reference.',status:'need',img:''});try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 if(D.fashion && !D.fashion.some(function(f){return f.t==='Black combat boots — Doc Martens monochrome classic 8-hole, second pair'})){D.fashion.push({id:uid(),t:'Black combat boots — Doc Martens monochrome classic 8-hole, second pair',spec:'Black, monochrome Doc Martens, classic 8-hole, second pair. US 7. HIGH PRIORITY — to wear with ankle crop jeans (she has a lot of ankle crop jeans). Needs an image reference.',status:'need',img:''});try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 if(D.fashion && !D.fashion.some(function(f){return f.t==='Short charm necklaces — silver'})){D.fashion.push({id:uid(),t:'Short charm necklaces — silver',spec:'Short, silver, charm necklaces. Specific charms / length TBD. Needs an image reference.',status:'need',img:''});try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+/* ---- keep Janet's own removals + unstars: the add-if-missing updates above must not bring them back ---- */
+(function(){var R=D.removedItems||{},U=D.unpri||{},ch=false;if(D.lists)Object.keys(D.lists).forEach(function(k){(D.lists[k]||[]).forEach(function(sc){var n=sc.items.length;sc.items=sc.items.filter(function(it){return !R[k+'|'+it.t.toLowerCase().trim()]});if(sc.items.length!==n)ch=true;
+  sc.items.forEach(function(it){var u=U[k+'|'+it.t.toLowerCase().trim()];if(it.pri&&u&&!(it.priOn&&it.priOn>u)){delete it.pri;delete it.priOn;ch=true}})})});
+  if(ch){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}})();
+function itemKey(k,t){return k+'|'+String(t||'').toLowerCase().trim()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Couldn’t save — storage is full')}}
 
 /* ============ computed ============ */
 /* ---- shared habit log: repo file (Muse) + page ticks, one merge rule ---- */
+(function(){var day0=new Date().toDateString();function chk(){if(new Date().toDateString()!==day0){var a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value)return;location.reload()}}
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});window.addEventListener('focus',chk);setInterval(chk,5*60*1000)})();
 var REPO_URL='mind-map-data/habit-log.json';
 if(!D.hov)D.hov={};
 if(!D.repoCache)D.repoCache={};
@@ -1663,7 +1673,7 @@ function drawHabits0(b){var tabs=[['today','Today'],['week','Week'],['month','Mo
     h+='</div><div class="gwrap"><div class="ghead"><b>Day by day</b>'+gToggle()+'</div>'+(gview==='line'?lineChart(W.days.map(function(o){return {l:DOW[o.d.getDay()],p:o.p}})):'<div class="bars" style="height:140px">'+W.days.map(function(o){return '<div><i style="height:'+(o.p||0)+'%"></i>'+DOW[o.d.getDay()]+'<br>'+(o.p===null?'—':o.p+'%')+'</div>'}).join('')+'</div>')+'</div>'+
       '<p class="note">Each dot is a habit you logged that day. % is out of your '+W.of+' daily habits.</p></div>'+weekByHabit()}
   else if(sub==='month'){if(!REALTODAY)h+=wrapBanner();h+='<div class="panel"><h2>'+MON[TODAY.getMonth()]+' '+TODAY.getFullYear()+'</h2>'+monthGrid(TODAY,function(d){var ds=hDone(ymd(d)),dn=dailyDone(ds),of=dailyHabits().length||1;
-      return {cls:d>TODAY?' dim':'',style:dn?'background:color-mix(in srgb,'+tAccent()+' '+Math.round(dn/of*90)+'%,#fff);color:'+(dn/of>.55?txtOn(tAccent()):'inherit'):'',html:'<small>'+(dn?dn+' done<br>'+Math.round(dn/of*100)+'%':'')+'</small>',attr:d<=TODAY?' data-act="hday" data-d="'+ymd(d)+'" role="button" title="Open this day" style="cursor:pointer;'+(dn?'background:color-mix(in srgb,'+tAccent()+' '+Math.round(dn/of*90)+'%,#fff);color:'+(dn/of>.55?txtOn(tAccent()):'inherit'):'')+'"':''}})+'<p class="note">Tap any day to fix it. Darker color = more habits done that day. % is out of your '+dailyHabits().length+' daily habits (strength + walking pad are tracked weekly).</p>'+monthDayChart()+'</div>'+monthByHabit()}
+      return {cls:d>TODAY?' dim':'',style:dn?'background:'+mixHex(tAccent(),dn/of*.9)+';color:'+txtBest(mixHex(tAccent(),dn/of*.9)):'',html:'<small>'+(dn?dn+' done<br>'+Math.round(dn/of*100)+'%':'')+'</small>',attr:d<=TODAY?' data-act="hday" data-d="'+ymd(d)+'" role="button" title="Open this day" style="cursor:pointer;'+(dn?'background:'+mixHex(tAccent(),dn/of*.9)+';color:'+txtBest(mixHex(tAccent(),dn/of*.9)):'')+'"':''}})+'<p class="note">Tap any day to fix it. Darker color = more habits done that day. % is out of your '+dailyHabits().length+' daily habits (strength + walking pad are tracked weekly).</p>'+monthDayChart()+'</div>'+monthByHabit()}
   else{var vals=[];for(var m=0;m<12;m++){var tot=0,days=0,dim=new Date(TODAY.getFullYear(),m+1,0).getDate();for(var dd=1;dd<=dim;dd++){var dt=new Date(TODAY.getFullYear(),m,dd);if(dt>TODAY)break;days++;tot+=dailyHabits().filter(function(x){return hDone(ymd(dt)).indexOf(x.id)>-1}).length}
       vals.push(days?Math.round(tot/(days*dailyHabits().length)*100):0)}
     h+='<div class="panel"><div class="ghead"><h2 style="margin:0">'+TODAY.getFullYear()+' — daily habits completed by month</h2>'+gToggle()+'</div>'+(gview==='line'?lineChart((function(){var f0=vals.findIndex(function(v){return v>0});return vals.map(function(v,i){return {l:MON[i],p:(i>TODAY.getMonth()||f0<0||i<f0)?null:v}})})()):'<div class="bars">'+vals.map(function(v,i){return '<div><i style="height:'+v+'%"></i>'+MON[i]+'<br>'+v+'%</div>'}).join('')+'</div>')+'<p class="note">Fills in as you log — one point per month from when you started tracking here.</p></div>'}
@@ -1690,6 +1700,8 @@ function monthByHabit(){var FM=['January','February','March','April','May','June
       '<span style="font-weight:800;white-space:nowrap">'+r.sp+'% <small style="font-weight:600;opacity:.75">· '+r.sn+' of '+r.sden+(x.weekly?' sessions':' days')+'</small></span></div>'+
       '<div class="pbar" style="margin:5px 0 2px;height:9px"><i style="width:'+r.sp+'%;background:'+hcol(x)+'"></i></div></button>'}).join('')+
     '<p class="note">Out of the days so far this month. Strength + walking pad count toward 3x a week. Tap a habit to see its calendar.</p></div>'}
+function txtBest(c){var m=/^#?([0-9a-f]{6})$/i.exec(c||'');if(!m)return txtOn(c);var n=parseInt(m[1],16);function L(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)}var l=.2126*L(n>>16&255)+.7152*L(n>>8&255)+.0722*L(n&255),dk=.2126*L(42)+.7152*L(26)+.0722*L(26);return (l+.05)/(dk+.05)>=1.05/(l+.05)?'#2a1a1a':'#ffffff'}
+function mixHex(c,t){c=String(c).replace('#','');if(c.length===3)c=c.split('').map(function(x){return x+x}).join('');var r=parseInt(c.slice(0,2),16),g=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16);if(isNaN(r))return c;function h(v){v=Math.round(255+(v-255)*t);return ('0'+v.toString(16)).slice(-2)}return '#'+h(r)+h(g)+h(b)}
 function monthGrid(ref,cell){var y=ref.getFullYear(),m=ref.getMonth(),first=new Date(y,m,1),n=new Date(y,m+1,0).getDate();
   var h='<div class="cal">'+DOW.map(function(d){return '<div class="hd">'+d+'</div>'}).join('');
   for(var i=0;i<first.getDay();i++)h+='<div class="d empty"></div>';
@@ -1758,12 +1770,12 @@ function drawPeriod(b){var p=period(),ph=PH[p.phase];
   '<h2 style="margin-top:16px">Next 7 days</h2>'+[0,1,2,3,4,5,6].map(function(i){var d=addDays(TODAY,i),pk=phaseFor(daysBetween(p.last,d)+1),ev=D.events.filter(function(e){return e.date===ymd(d)});if(ymd(d)===ymd(nails().next))ev=ev.concat([{title:'Nails due'}]);
     return '<div class="row"><span class="phase" style="background:'+phc(pk)+';color:'+txtOn(phc(pk))+';margin:0;min-width:96px;text-align:center">'+PH[pk].n+'</span><div class="t"><span>'+nice(d)+'</span>'+(ev.length?'<small>'+ev.map(function(e){return esc(e.title)}).join(' · ')+'</small>':'')+'</div></div>'}).join('')+'</div></div>'+
   '<div class="panel"><h2>'+MON[TODAY.getMonth()]+' '+TODAY.getFullYear()+'</h2>'+monthGrid(TODAY,function(d){var day=daysBetween(p.last,d)+1,pk=phaseFor(day),ev=D.events.filter(function(e){return e.date===ymd(d)});
-      var lg=plog()[ymd(d)],has=lg&&((lg.s||[]).length||lg.n);return {style:'background:'+phc(pk)+';color:'+txtOn(phc(pk)),html:'<small>Day '+(((day-1)%D.period.cycle+D.period.cycle)%D.period.cycle+1)+(ymd(d)===ymd(p.next)?' · next est.':'')+(has?' · 📝':'')+'</small>'+ev.map(function(e){return '<span class="ev">'+esc(e.title)+'</span>'}).join('')}})+'</div>'+drawPNotes(p);
+      var lg=plog()[ymd(d)],has=lg&&((lg.s||[]).length||lg.n);return {style:'background:'+phc(pk)+';color:'+txtBest(phc(pk)),html:'<small>Day '+(((day-1)%D.period.cycle+D.period.cycle)%D.period.cycle+1)+(ymd(d)===ymd(p.next)?' · next est.':'')+(has?' · 📝':'')+'</small>'+ev.map(function(e){return '<span class="ev">'+esc(e.title)+'</span>'}).join('')}})+'</div>'+drawPNotes(p);
   return h}
 
 /* --- upcoming --- */
 var upOff=0;
-function upCal(){var ref=new Date(TODAY.getFullYear(),TODAY.getMonth()+upOff,1),acc=tAccent(),ink=txtOn(acc),star={};
+function upCal(){var ref=new Date(TODAY.getFullYear(),TODAY.getMonth()+upOff,1),acc=tAccent(),ink=txtBest(acc),star={};
   try{var L=ltLong();if(L)L.items.forEach(function(it){if(it.planet==='Moon')return;ltAllKeys(it).forEach(function(k){(star[k.d]=star[k.d]||[]).push(k.t)})})}catch(e){}
   var cal=monthGrid(ref,function(d){var ds=ymd(d),ev=D.events.filter(function(e){return e.date===ds}),st=star[ds]||[],past=d<TODAY&&ds!==ymd(TODAY);
     var html=ev.map(function(e){return '<span class="ev ucev" style="background:'+acc+';color:'+ink+'" title="'+esc(e.title+(e.when?' · '+e.when:''))+'">'+esc(e.title)+'</span>'}).join('')+
@@ -1947,13 +1959,13 @@ $('#dwrap').addEventListener('click',function(e){var t=e.target.closest('[data-a
   if(a==='go'){cur=t.dataset.k;renderDrawer();$('#drawer').scrollTop=0;return}
   if(a==='wrapoff'){wrapOff=+t.dataset.off;if(cur!=='wrapped'){cur='wrapped';sub=''}renderDrawer();$('#drawer').scrollTop=0;return}
   if(a==='fpri'){D.fashion.forEach(function(f){if(f.id===t.dataset.id){if(f.pri){delete f.pri;delete f.priOn}else{f.pri=true;f.priOn=ymd(TODAY)}}});save();renderDrawer();return}
-  if(a==='pri'){var ip=findItem(t.dataset.key,+t.dataset.si,t.dataset.id);if(ip.pri){delete ip.pri;delete ip.priOn}else{ip.pri=true;ip.priOn=ymd(TODAY)}save();renderDrawer();toast(ip.pri?'★ Marked as priority':'Priority removed');return}
+  if(a==='pri'){var ip=findItem(t.dataset.key,+t.dataset.si,t.dataset.id),ik=itemKey(t.dataset.key,ip.t);D.unpri=D.unpri||{};if(ip.pri){delete ip.pri;delete ip.priOn;D.unpri[ik]=ymd(TODAY)}else{ip.pri=true;ip.priOn=ymd(TODAY);delete D.unpri[ik]}save();renderDrawer();toast(ip.pri?'★ Marked as priority':'Priority removed');return}
   if(a==='astick'){var ai=artItem(t.dataset.si,t.dataset.id),sx=(ai.steps||[]).filter(function(x){return x.id===t.dataset.sid})[0];if(!sx)return;sx.done=!sx.done;if(sx.done)sx.doneOn=ymd(TODAY);else delete sx.doneOn;artOpen[ai.id]=1;save();renderDrawer();if(sx.done)toast('Step done ✓');return}
   if(a==='asdel'){var ai2=artItem(t.dataset.si,t.dataset.id);ai2.steps=(ai2.steps||[]).filter(function(x){return x.id!==t.dataset.sid});artOpen[ai2.id]=1;save();renderDrawer();return}
   if(a==='aldel'){var ai3=artItem(t.dataset.si,t.dataset.id);ai3.log=(ai3.log||[]).filter(function(x){return x.id!==t.dataset.lid});artOpen[ai3.id]=1;save();renderDrawer();return}
   if(a==='alall'){artAll[t.dataset.id]=!artAll[t.dataset.id];artOpen[t.dataset.id]=1;renderDrawer();return}
   if(a==='tick'){var it=findItem(t.dataset.key,+t.dataset.si,t.dataset.id);it.done=!it.done;if(it.done)it.doneOn=ymd(TODAY);else delete it.doneOn;save();renderDrawer();if(it.done)toast('Nice ✓');return}
-  if(a==='del'){var s=D.lists[t.dataset.key][+t.dataset.si];s.items=s.items.filter(function(x){return x.id!==t.dataset.id});save();renderDrawer();return}
+  if(a==='del'){var s=D.lists[t.dataset.key][+t.dataset.si];s.items.forEach(function(x){if(x.id===t.dataset.id){D.removedItems=D.removedItems||{};D.removedItems[itemKey(t.dataset.key,x.t)]=ymd(TODAY)}});s.items=s.items.filter(function(x){return x.id!==t.dataset.id});save();renderDrawer();return}
   if(a==='img'){imgTarget={key:t.dataset.key,si:+t.dataset.si,id:t.dataset.id};$('#filepick').click();return}
   if(a==='fimg'){imgTarget={f:t.dataset.id};$('#filepick').click();return}
   if(a==='fstat'){D.fashion.forEach(function(f){if(f.id===t.dataset.id){if(t.dataset.s==='have'&&f.status!=='have')f.haveOn=ymd(TODAY);if(t.dataset.s!=='have')delete f.haveOn;f.status=t.dataset.s}});save();renderDrawer();return}
@@ -1992,7 +2004,7 @@ $('#dwrap').addEventListener('click',function(e){var t=e.target.closest('[data-a
 $('#dwrap').addEventListener('toggle',function(e){var d=e.target;if(d&&d.classList&&d.classList.contains('aprog')){if(d.open)artOpen[d.dataset.aid]=1;else delete artOpen[d.dataset.aid]}},true);
 $('#dwrap').addEventListener('change',function(e){var t=e.target;if(t.dataset&&t.dataset.act==='pdate'&&t.value){pDate=t.value>ymd(TODAY)?ymd(TODAY):t.value;renderDrawer();var pf=$('#dwrap input[data-act="pdate"]');if(pf)pf.scrollIntoView({block:'center'})}});
 $('#dwrap').addEventListener('submit',function(e){e.preventDefault();var f=e.target,a=f.dataset.act,ins=f.querySelectorAll('input');
-  if(a==='add'){var v=ins[0].value.trim();if(!v)return;D.lists[f.dataset.key][+f.dataset.si].items.push({id:uid(),t:v,done:false,addedOn:ymd(TODAY)})}
+  if(a==='add'){var v=ins[0].value.trim();if(!v)return;if(D.removedItems)delete D.removedItems[itemKey(f.dataset.key,v)];D.lists[f.dataset.key][+f.dataset.si].items.push({id:uid(),t:v,done:false,addedOn:ymd(TODAY)})}
   else if(a==='alog'){var lv=ins[0].value.trim();if(!lv)return;var ai=artItem(f.dataset.si,f.dataset.id);(ai.log=ai.log||[]).push({id:uid(),d:ymd(TODAY),t:lv});artOpen[ai.id]=1;save();renderDrawer();toast('Logged ✓ nice progress');return}
   else if(a==='astep'){var sv2=ins[0].value.trim();if(!sv2)return;var ai4=artItem(f.dataset.si,f.dataset.id);(ai4.steps=ai4.steps||[]).push({id:uid(),t:sv2,done:false});artOpen[ai4.id]=1;save();renderDrawer();setTimeout(function(){var fi=$('#dwrap form[data-act="astep"][data-id="'+ai4.id+'"] input');if(fi)fi.focus()},30);return}
   else if(a==='hrename'){var nm=ins[0].value.trim(),hx=habitById(f.dataset.id);if(!nm||!hx)return;hx.name=nm;save();renderDrawer();toast('Renamed ✓');return}
