@@ -60,6 +60,9 @@
       "walk": true,
       "nopick": true,
       "nospend": true
+    },
+    "2026-11-29": {
+      "zoloft": true
     }
   }
 }
