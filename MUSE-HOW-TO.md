@@ -63,3 +63,6 @@ After a push, GitHub Pages takes about 1–2 minutes to publish. The page re-che
 ## Limitation (by design, no paid backend)
 
 The page cannot write back to this file. Janet's own taps are stored only in her browser on that device. Muse will not see her on-page taps in this file.
+
+## Adding list items with startup updates (important)
+When you add a to-do / to-buy item through an "add if missing" startup update, the page now remembers anything Janet deletes (`D.removedItems`, keyed `list|title`) or un-stars (`D.unpri`) and removes or un-stars it again after your updates run. So a deleted item won't come back even if your update re-adds it by title. If Janet asks you to bring one back, she can just add it again on the page, or you can delete its key from `D.removedItems` in your update.
