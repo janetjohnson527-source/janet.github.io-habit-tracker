@@ -2408,7 +2408,7 @@ function cheerTips(ctx){var t=[];try{t=helperTips(ctx)}catch(e){}t=t.filter(func
   t.sort(function(a,b){return b._p-a._p});var cap={win:4,ins:1,near:2,heads:3},cnt={};return t.filter(function(x){var k=cheerKind(x);cnt[k]=(cnt[k]||0)+1;return cnt[k]<=cap[k]})}
 function cheerMark(L){var CS=D.cheerSeen=D.cheerSeen||{},td=ymd(TODAY),y=ymd(addDays(TODAY,-1));L.forEach(function(x){var r=CS[x._k];if(r&&r.d===td)return;CS[x._k]={d:td,n:r&&r.d===y?r.n+1:1}});Object.keys(CS).forEach(function(k){if(daysBetween(parse(CS[k].d),TODAY)>14)delete CS[k]});save()}
 function ideaTips(ctx){var t=[];try{t=helperTips(ctx)}catch(e){}return t.filter(function(x){return !cheerKind(x)})}
-function cheerPill(){var b=$('#cpill');if(!b)return;var c=cheerTips('home'),wins=c.filter(function(x){return cheerKind(x)==='win'}).length;$('#cpcount').textContent=c.length;b.classList.toggle('ready',wins>0);b.style.display=c.length?'':'none'}
+function cheerPill(){var b=$('#cpill');if(!b)return;var c=cheerTips('home'),wins=c.filter(function(x){return cheerKind(x)==='win'}).length;$('#cpcount').textContent=c.length;b.classList.toggle('ready',wins>0);var hasSpot=!!document.querySelector('#sceneInner [data-act="wins"]');b.style.display=c.length&&!hasSpot?'':'none'}
 function openCheers(){var c=cheerTips('home'),G={win:['🎉 Wins',[]],ins:['💡 Patterns',[]],near:['🏁 Almost there',[]],heads:['👀 Heads up',[]]};cheerMark(c);c.forEach(function(x){G[cheerKind(x)][1].push(x)});
   var h='<h2>✦ Cheers</h2><p class="note" style="margin-top:0">How you’re doing, and what’s coming up.</p><div class="add" style="margin:0 0 6px"><button class="btn" id="cwin">🙌 ＋ Log a win</button><button class="btn white" id="crecap">🗓️ Week recap</button></div>';
   ['win','ins','near','heads'].forEach(function(k){var L=G[k][1];if(!L.length)return;h+='<h3 class="planh">'+G[k][0]+'</h3>'+L.map(function(x){return '<div class="row"><span style="font-size:18px">'+x.ic+'</span><div class="t"><span>'+esc(x.txt)+'</span></div>'+(x.act?'<button class="btn white" data-cact="'+x.act+'">Open</button>':x.url?'<a class="btn white" style="text-decoration:none;color:var(--ink)" href="'+esc(x.url)+'" target="_blank" rel="noopener">Open ↗</a>':x.go?'<button class="btn white" data-go="'+x.go+'">Open</button>':'')+'</div>'}).join('')});
@@ -2499,6 +2499,7 @@ function shortNext(){var n=nails(),u=upcoming();
   var td=listItems('todo').filter(function(x){return !x.done})[0];
   if(td)return {t:td.t,k:'todo'};
   return {t:'Check off today’s habits',k:'habits'}}
+function winsWeek(){var ws=ymd(weekStart(TODAY)),n=(D.wins||[]).filter(function(w){return w.d>=ws}).length;Object.keys(D.lists).forEach(function(k){(D.lists[k]||[]).forEach(function(s){s.items.forEach(function(x){if(x.done&&x.doneOn&&x.doneOn>=ws)n++})})});return n}
 function winsList(){var w=[];Object.keys(D.lists).forEach(function(k){listItems(k).forEach(function(x){if(x.done)w.push([bucketOf(k).name,x.t])})});
   D.fashion.forEach(function(f){if(f.status==='have')w.push(['Fashion',f.t])});
   dailyHabits().forEach(function(h){if(hasDone(h.id))w.push(['Habits today',h.name])});return w}
@@ -2545,7 +2546,7 @@ function liveText(e){var k=e.dataset.live,t=todayStats(),n=nails();
   var v;
   if(k==='habits'){if(!e.dataset.word&&!e.dataset.pad)return t.n+'/'+t.of;v=t.n}
   else if(k==='nails'){if(n.off)return 'bare';v=Math.max(0,n.days)}
-  else if(k==='wins')v=winsList().length;
+  else if(k==='wins')v=winsWeek();
   else if(k==='period'){v=period().day}
   else{var it=listItems(k);if(k==='tobuy')it=it.concat(fashionNeeds());v=it.filter(function(x){return !x.done}).length}
   var out=e.dataset.word?applyCase(v<=20?WORDS[v]:String(v),e.dataset.word):(e.dataset.pad?pad(v):String(v));
@@ -2636,7 +2637,7 @@ function layoutScene(Wu){var sc=SCENES[theme],inner=$('#sceneInner');if(!sc)retu
   if(Wu>641){try{spreadScene(Wu)}catch(e){inner.innerHTML=sc.body;Wu=640}}
   inner.style.width=Wu+'px';sceneWu=Wu;sceneWuFor=theme;
   inner.querySelectorAll('[data-live]').forEach(function(e){e.textContent=liveText(e)});sceneAffordances(inner)}
-var ACT_TITLE={next:'See what’s next',more:'Open everything',dump:'Brain dump',where:'Ideas for today',wins:'See your wins'};
+var ACT_TITLE={next:'See what’s next',more:'Open everything',dump:'Brain dump',where:'Ideas for today',wins:'Cheers + wins this week'};
 function sceneAffordances(root){[].slice.call(root.querySelectorAll('[data-act="more"]')).forEach(function(el){var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){n.textContent=n.textContent.replace(/\bMORE\b/,'OPEN').replace(/\bMore\b/,'Open').replace(/\bmore\b/,'open')}});
   [].slice.call(root.querySelectorAll('[data-k],[data-act]')).forEach(function(el){if(el.getAttribute('title'))return;var k=el.dataset.k,a=el.dataset.act,b=k&&bucketOf(k);var t=b?'Open '+b.name:ACT_TITLE[a]||'';if(t){el.setAttribute('title',t);if(!el.getAttribute('aria-label')&&!el.textContent.trim())el.setAttribute('aria-label',t)}if(!el.hasAttribute('tabindex')&&!/^(BUTTON|A)$/.test(el.tagName))el.setAttribute('tabindex','0')})}
 
@@ -2690,7 +2691,7 @@ $('#sceneInner').addEventListener('click',function(e){var b=e.target.closest('[d
   if(a==='next'){openPlan();return}
   if(a==='dump'){$('#dumpBtn').click();return}
   if(a==='where'){$('#nextBtn').click();return}
-  if(a==='wins'){openWinLog();return;var w=winsList();openModal('<h2>Wins ★</h2>'+(w.length?w.map(function(x){return '<div class="row"><span>✓</span><div class="t"><span>'+esc(x[1])+'</span><small>'+esc(x[0])+'</small></div></div>'}).join(''):'<p class="note">Nothing checked off yet — your wins show up here.</p>')+'<div class="add"><button class="btn white" data-act="close">Close</button></div>');return}
+  if(a==='wins'){openCheers();return;var w=winsList();openModal('<h2>Wins ★</h2>'+(w.length?w.map(function(x){return '<div class="row"><span>✓</span><div class="t"><span>'+esc(x[1])+'</span><small>'+esc(x[0])+'</small></div></div>'}).join(''):'<p class="note">Nothing checked off yet — your wins show up here.</p>')+'<div class="add"><button class="btn white" data-act="close">Close</button></div>');return}
   if(a==='more'){openModal('<h2>Open your mind map</h2><div class="morelist"><button data-mk="wrapped" style="--c:#ffe08a">✨ Wrapped<small>'+esc(wrapLabel())+'</small></button>'+BUCKETS.map(function(bk,i){var s=summary(bk.k);return '<button data-mk="'+bk.k+'" style="--c:'+pal(i,bk)[0]+'">'+esc(bk.name)+(bk.ext?' ↗':'')+'<small>'+esc(s.num+' '+s.unit)+'</small></button>'}).join('')+'</div><div class="add"><button class="btn white" data-act="close">Close</button></div>');
     $('#mpanel').querySelectorAll('[data-mk]').forEach(function(bt){bt.addEventListener('click',function(){closeModal();var mk=bt.dataset.mk;if(mk==='money')window.open(D.moneyUrl,'_blank','noopener');else openDrawer(mk)})});return}
 });
