@@ -66,3 +66,8 @@ The page cannot write back to this file. Janet's own taps are stored only in her
 
 ## Adding list items with startup updates (important)
 When you add a to-do / to-buy item through an "add if missing" startup update, the page now remembers anything Janet deletes (`D.removedItems`, keyed `list|title`) or un-stars (`D.unpri`) and removes or un-stars it again after your updates run. So a deleted item won't come back even if your update re-adds it by title. If Janet asks you to bring one back, she can just add it again on the page, or you can delete its key from `D.removedItems` in your update.
+
+## Wins, Ideas and Stars (Dec 2026)
+- **Wins** (home Wins spot / top-right Wins pill): one weekly feed = auto wins (streaks, comebacks, personal bests, milestones, cycle-aware cheers) + list items crossed off this week (`doneOn`) + wins Janet logs (`D.wins` = [{id,d,t}]). The home number = how many are in that feed. Resets Mondays. Wins matching current star themes get a ✨ "aligned" tag.
+- **Next up / Ideas**: lanes — Top pick, ✨ Star-aligned, ⚡ Quick, 🌙 Gentle (low-energy days) or 🚀 Go bigger. Scores use ★ priorities, cycle phase, moon phase + moon house (rising sign `D.rising`, default Libra), weekly/monthly/daily readings (do vs. go-easy, day-specific lines), long transits, time of day (weekday 9–5 = quick stuff), 👍/👎 feedback (`D.ideaFb`). Heads-ups (nails, period, star dates) live in Next up.
+- To make a to-do land in Quick, start it with a verb like order/call/book/pay/email; words like organize/purge/rebrand mark it as big.
