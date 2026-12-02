@@ -1785,18 +1785,18 @@ function drawPeriod(b){var p=period(),ph=PH[p.phase];
 /* --- upcoming --- */
 var upOff=0;
 function upCal(){var ref=new Date(TODAY.getFullYear(),TODAY.getMonth()+upOff,1),acc=tAccent(),ink=txtBest(acc),star={};
-  try{var L=ltLong();if(L)L.items.forEach(function(it){if(it.planet==='Moon')return;ltAllKeys(it).forEach(function(k){(star[k.d]=star[k.d]||[]).push(k.t)})})}catch(e){}
+  try{var L=ltLong();if(L)L.items.forEach(function(it){if(it.planet==='Moon')return;ltAllKeys(it).forEach(function(k){(star[k.d]=star[k.d]||[]).push(k.t)})})}catch(e){}try{readingKeys().forEach(function(k){var pl=(k.t.match(/\b(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|Chiron)\b/)||[])[1],ex=star[k.d]||[];if(pl&&ex.some(function(x){return x.indexOf(pl)>-1}))return;(star[k.d]=star[k.d]||[]).push(k.t)})}catch(e){}
   var cal=monthGrid(ref,function(d){var ds=ymd(d),ev=D.events.filter(function(e){return e.date===ds}),st=star[ds]||[],past=d<TODAY&&ds!==ymd(TODAY);
     var html=ev.map(function(e){return '<span class="ev ucev" style="background:'+acc+';color:'+ink+'" title="'+esc(e.title+(e.when?' · '+e.when:''))+'">'+esc(e.title)+'</span>'}).join('')+
       st.map(function(t){return '<span class="ev ucstar" title="'+esc(t)+'">☾ '+esc(t.replace(/cazimi.*/i,'cazimi').replace(/^./,function(c){return c.toUpperCase()}))+'</span>'}).join('');
     return {cls:(past?' dim':'')+(ev.length?' hasev':''),attr:' data-act="upday" data-date="'+ds+'" title="'+nice(d)+(ev.length||st.length?' — '+ev.map(function(e){return e.title}).concat(st).join(' · '):' — click to add an event')+'"',html:html}});
   return '<div class="panel upcal"><div class="ghead"><h2 style="margin:0">'+FMN[ref.getMonth()]+' '+ref.getFullYear()+'</h2><span class="hnav"><button class="btn white" data-act="upoff" data-d="-1" aria-label="previous month">‹</button>'+(upOff?'<button class="btn white" data-act="upoff" data-d="0">Today</button>':'')+'<button class="btn white" data-act="upoff" data-d="1" aria-label="next month">›</button></span></div>'+cal+
-    '<p class="note" style="margin-top:8px"><span class="ucleg" style="background:'+acc+'"></span> your plans &nbsp; <span class="ucleg star"></span> ☾ star dates from your long transits &nbsp;·&nbsp; click a day to add something</p></div>'}
+    '<p class="note" style="margin-top:8px"><span class="ucleg" style="background:'+acc+'"></span> your plans &nbsp; <span class="ucleg star"></span> ☾ star dates from your long transits + readings &nbsp;·&nbsp; click a day to add something</p></div>'}
 function drawUpcoming(b){var u=upcoming();
   var h=head(b,'Your shared calendar with Jeremy stays on its own site — this is a quick look plus a link.')+upCal()+
   '<div class="cols"><div class="panel"><h2>Coming up</h2>'+(u.length?u.map(function(e){var d=parse(e.date),n=daysBetween(TODAY,d);return '<div class="row"><span class="phase" style="background:var(--c);margin:0;min-width:70px;text-align:center">'+(n===0?'Today':n+'d')+'</span><div class="t"><span>'+esc(e.title)+'</span><small>'+nice(d)+(e.when?' · '+esc(e.when):'')+'</small></div><button class="x" data-act="delev" data-id="'+e.id+'">✕</button></div>'}).join(''):'<p class="note">Nothing coming up.</p>')+
   '<form class="add" data-act="addev"><input type="date" style="flex:none;width:150px" aria-label="date"><input placeholder="What + where" aria-label="event"><button class="btn">Add</button></form>'+
-  (function(){var ks=ltKeysAhead(60);if(!ks.length)return '';return '<h3 class="planh" style="margin-top:16px">☾ Star dates</h3>'+ks.map(function(k){return '<div class="row ltrow"><span class="phase" style="margin:0;min-width:70px;text-align:center;background:transparent;border:2px dashed currentColor">'+(k.dd===0?'Today':k.dd+'d')+'</span><div class="t"><span>'+esc(k.t.charAt(0).toUpperCase()+k.t.slice(1))+'</span><small>'+nice(parse(k.d))+(k.it.note?' · '+esc(ltFirst(k.it.note)):'')+'</small></div></div>'}).join('')+'<p class="note">From your long transits in Stars. These don’t change your Next up.</p>'})()+'</div>'+
+  (function(){var ks=ltKeysAhead(60);if(!ks.length)return '';return '<h3 class="planh" style="margin-top:16px">☾ Star dates</h3>'+ks.map(function(k){return '<div class="row ltrow"><span class="phase" style="margin:0;min-width:70px;text-align:center;background:transparent;border:2px dashed currentColor">'+(k.dd===0?'Today':k.dd+'d')+'</span><div class="t"><span>'+esc(k.t.charAt(0).toUpperCase()+k.t.slice(1))+'</span><small>'+nice(parse(k.d))+(k.it.note?' · '+esc(ltFirst(k.it.note)):'')+'</small></div></div>'}).join('')+'<p class="note">From your long transits and dated lines in your readings. These don’t change your Next up.</p>'})()+'</div>'+
   '<div class="panel"><h2>Shared calendar</h2><p style="font-size:14px">The full calendar lives at its own site.</p><a class="btn teal" style="display:inline-block;text-decoration:none" href="'+esc(D.calendarUrl)+'" target="_blank" rel="noopener">Open shared calendar ↗</a></div></div>';
   return h}
 
@@ -2283,9 +2283,10 @@ function moonSign(){var now=new Date(),base=new Date(TODAY.getFullYear(),TODAY.g
   return {sign:SIGNS[si],house:h,lab:HOUSE_LAB[h],th:HOUSE_TH[h]||[],until:until}}
 function starScan(){var AN=astroNow(),wd=TODAY.getDay(),out={},src={d:['today',1],w:['weekly',0.75],m:['monthly',0.5]};
   function hit(k,w,s,q){var o=out[k]||(out[k]={k:k,net:0,pos:[],neg:[]});o.net+=w;(w>0?o.pos:o.neg).push({s:s,q:q,w:Math.abs(w)})}
-  ['d','w','m'].forEach(function(t){starSentences(AN[t]).forEach(function(sn){var ds=t==='d'?[]:starDays(sn),w=src[t][1],lab=src[t][0];
+  var tdy=ymd(TODAY);['d','w','m'].forEach(function(t){starParas(AN[t]).forEach(function(P){if(P.win&&(tdy<P.win.a||tdy>P.win.b))return;starSentences(P.p).forEach(function(sn){var ds=t==='d'||P.win?[]:starDays(sn),w=src[t][1],lab=src[t][0];
+      if(P.win){var span=daysBetween(parse(P.win.a),parse(P.win.b))+1;w=span<=3?1.5:span<=10?1:0.6;lab=lab+' ('+P.win.lab+')'}
       if(ds.length){if(ds.indexOf(wd)<0)return;w=1;lab=lab+' (says '+DOW[wd]+')'}
-      var neg=CAUTION.test(sn);ASTRO_THEMES.forEach(function(T){if(T.re.test(sn))hit(T.k,neg?-w:w,lab,sn.trim())})})});
+      var neg=CAUTION.test(sn);ASTRO_THEMES.forEach(function(T){if(T.re.test(sn))hit(T.k,neg?-w:w,lab,sn.trim())})})})});
   try{var ms=moonSign();ms.th.forEach(function(k){hit(k,0.5,'moon in your '+ms.house+(ms.house===1?'st':ms.house===2?'nd':ms.house===3?'rd':'th')+' house','Moon in '+ms.sign)})}catch(e){}
   var fb=D.ideaFb||{};Object.keys(out).forEach(function(k){var o=out[k];o.net=Math.max(-2.5,Math.min(3,o.net));o.T=starTheme(k);o.top=(o.net>=0?o.pos:o.neg).sort(function(a,b){return b.w-a.w})[0]||null});
   return Object.keys(out).map(function(k){return out[k]}).filter(function(o){return o.T&&Math.abs(o.net)>=0.25}).sort(function(a,b){return b.net-a.net})}
@@ -2347,7 +2348,20 @@ function longLayer(){var L=ltLong(),out={th:{},act:[]};if(!L)return out;var rd={
   L.items.forEach(function(it){var st=ltStatus(it);if(st.s!=='active')return;out.act.push({it:it,st:st});var fast=!!LT_FAST[it.planet],w=fast||st.near?1:0.25;
     (it.tags||[]).forEach(function(k){if(k==='rest'&&!fast&&!st.near)return;var ww=Math.min(1,w+(rd[k]?0.5:0));if(!out.th[k]||ww>out.th[k].w)out.th[k]={k:k,w:ww,it:it,st:st,agree:!!rd[k]}})});
   return out}
-function ltKeysAhead(days){var L=ltLong(),out=[],seen={};if(!L)return out;L.items.forEach(function(it){if(it.planet==='Moon')return;if(it.end&&it.end<ymd(TODAY))return;ltAllKeys(it).forEach(function(k){var dd=daysBetween(TODAY,parse(k.d));if(dd<0||dd>days||seen[k.d+k.t])return;seen[k.d+k.t]=1;out.push({d:k.d,t:k.t,dd:dd,it:it})})});
+/* dated lines in readings: "DEC 8–10 · …", "Dec 9: …", "DEC 21 ONWARD · …" only count in their window */
+var SMON='jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec';
+function starWin(p){var head=p.slice(0,34),m=new RegExp('\\b('+SMON+')[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*(?:[–—-]|to|through)\\s*(?:('+SMON+')[a-z]*\\.?\\s+)?(\\d{1,2})(?:st|nd|rd|th)?)?(\\s+(?:onward|onwards|on\\b|and beyond|\\+))?','i').exec(head);if(!m)return null;
+  function yr(mi){var y=TODAY.getFullYear(),c=TODAY.getMonth();if(mi<c-6)y++;else if(mi>c+6)y--;return y}var mi=SMON.split('|').indexOf(m[1].toLowerCase().slice(0,3)),d1=+m[2],y=yr(mi),a=new Date(y,mi,d1),b,lab;
+  if(m[4]){var mi2=m[3]?SMON.split('|').indexOf(m[3].toLowerCase().slice(0,3)):mi;b=new Date(mi2<mi?y+1:y,mi2,+m[4]);lab=MON[mi].slice(0,3)+' '+d1+'–'+(mi2!==mi?MON[mi2].slice(0,3)+' ':'')+m[4]}
+  else if(m[5]){b=new Date(y,mi+1,0);lab=MON[mi].slice(0,3)+' '+d1+' on'}else{b=addDays(a,1);a=addDays(a,-1);lab='around '+MON[mi].slice(0,3)+' '+d1}
+  var lb=/·\s*([^:]{3,48}):/.exec(p)||/^[^:]{0,40}?(?:\d{1,2}(?:st|nd|rd|th)?|onward)\s*[:·-]\s*([^:.]{3,48})/i.exec(p);
+  return {a:ymd(a),b:ymd(b),start:ymd(new Date(y,mi,d1)),lab:lab,title:lb?lb[1].replace(/\s*\([^)]*\)?/g,'').replace(/,? then .*$/i,'').trim():'',single:!m[4]&&!m[5],on:!!m[5]}}
+function starParas(tx){return (tx||'').split(/\n+/).map(function(x){return x.trim()}).filter(Boolean).map(function(p){return {p:p,win:starWin(p)}})}
+function readingKeys(){var AN=astroNow(),out=[],src={d:'today’s reading',w:'your weekly reading',m:'your monthly reading'};['w','m'].forEach(function(t){starParas(AN[t]).forEach(function(P){if(!P.win||P.win.on)return;
+  var body=P.p.replace(/^[^·:]*[·:]\s*/,'').replace(/^[^:]{0,48}:\s*/,''),first=(body.match(/^[^.!?]+/)||[''])[0].trim(),title=P.win.title||first.split(/\s+/).slice(0,5).join(' ');
+  var d=P.win.single?P.win.start:P.win.start;out.push({d:d,t:title,end:P.win.b,src:src[t],it:{name:title,note:first,end:'9999-12-31',planet:''},rd:1})})});return out}
+function ltKeysAhead(days){var L=ltLong(),out=[],seen={};if(!L)L={items:[]};L.items.forEach(function(it){if(it.planet==='Moon')return;if(it.end&&it.end<ymd(TODAY))return;ltAllKeys(it).forEach(function(k){var dd=daysBetween(TODAY,parse(k.d));if(dd<0||dd>days||seen[k.d+k.t])return;seen[k.d+k.t]=1;out.push({d:k.d,t:k.t,dd:dd,it:it})})});
+  try{readingKeys().forEach(function(k){var dd=daysBetween(TODAY,parse(k.d));if(dd<0||dd>days)return;var pl=(k.t.match(/\b(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|Chiron)\b/)||[])[1];if(pl&&out.some(function(o){return o.d===k.d&&o.t.indexOf(pl)>-1}))return;out.push({d:k.d,t:k.t,dd:dd,it:k.it,rd:1})})}catch(e){}
   return out.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0})}
 function ltYou(s){return (s||'').replace(/\bherself\b/gi,'yourself').replace(/\b(annoys|makes|lets|helps|tells|gives|asks|for|to|with|keeps|wants) her\b/gi,'$1 you').replace(/\bher(?=\s*[,.;!?]|$)/gi,'you').replace(/\bher\b/gi,'your').replace(/\bshe\b/gi,'you').replace(/\bshe's\b/gi,'you’re')}
 function ltFirst(s){s=ltYou(s);var m=/^[^.;]+/.exec(s);return m?m[0].trim():s}
