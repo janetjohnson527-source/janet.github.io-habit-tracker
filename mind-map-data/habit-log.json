@@ -67,6 +67,11 @@
     "2026-12-05": {
       "shower": true,
       "lymph": true
+    },
+    "2026-12-06": {
+      "teeth": true,
+      "mouth": true,
+      "floss": true
     }
   }
 }
