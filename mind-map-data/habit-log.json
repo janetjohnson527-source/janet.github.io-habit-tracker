@@ -76,6 +76,12 @@
     "2026-12-07": {
       "zoloft": true,
       "mouth": true
+    },
+    "2026-12-09": {
+      "shower": true,
+      "mouth": true,
+      "floss": true,
+      "teeth": true
     }
   }
 }
