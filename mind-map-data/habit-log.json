@@ -82,6 +82,10 @@
       "mouth": true,
       "floss": true,
       "teeth": true
+    },
+    "2026-12-11": {
+      "water": true,
+      "shower": true
     }
   }
 }
