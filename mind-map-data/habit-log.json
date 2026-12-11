@@ -85,7 +85,8 @@
     },
     "2026-12-11": {
       "water": true,
-      "shower": true
+      "shower": true,
+      "nopick": true
     }
   }
 }
