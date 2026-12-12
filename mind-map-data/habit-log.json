@@ -86,7 +86,8 @@
     "2026-12-11": {
       "water": true,
       "shower": true,
-      "nopick": true
+      "nopick": true,
+      "zoloft": true
     }
   }
 }
