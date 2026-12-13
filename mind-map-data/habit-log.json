@@ -92,7 +92,8 @@
     "2026-12-12": {
       "strength": true,
       "stretch": true,
-      "posture": true
+      "posture": true,
+      "zoloft": true
     }
   }
 }
