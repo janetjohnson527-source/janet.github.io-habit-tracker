@@ -90,7 +90,9 @@
       "zoloft": true
     },
     "2026-12-12": {
-      "strength": true
+      "strength": true,
+      "stretch": true,
+      "posture": true
     }
   }
 }
