@@ -94,6 +94,12 @@
       "stretch": true,
       "posture": true,
       "zoloft": true
+    },
+    "2026-12-13": {
+      "zoloft": true,
+      "nospend": true,
+      "mouth": true,
+      "nopick": true
     }
   }
 }
