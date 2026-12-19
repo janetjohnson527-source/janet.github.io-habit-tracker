@@ -115,7 +115,9 @@
       "teeth": true
     },
     "2026-12-18": {
-      "shower": true
+      "shower": true,
+      "lymph": true,
+      "teeth": true
     }
   }
 }
