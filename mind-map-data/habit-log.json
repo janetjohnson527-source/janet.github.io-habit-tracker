@@ -123,6 +123,9 @@
       "shower": true,
       "zoloft": true,
       "water": true
+    },
+    "2026-12-20": {
+      "zoloft": true
     }
   }
 }
