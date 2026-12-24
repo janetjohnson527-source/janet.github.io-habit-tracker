@@ -1464,10 +1464,16 @@ function rowHTML(key,si,it,withImg){return '<div class="row'+(it.done?' done':''
   '<div class="t"><span>'+esc(it.t)+'</span>'+(it.note?'<small>'+esc(it.note)+'</small>':'')+(key==='art'?artProg(si,it):'')+(withImg?(it.img?'<img src="'+it.img+'" alt="" style="margin-top:6px;max-width:220px;border:2px solid var(--ink);border-radius:10px;display:block">':'<button class="btn white" style="margin-top:6px" data-act="img" data-key="'+key+'" data-si="'+si+'" data-id="'+it.id+'">+ image</button>'):'')+'</div>'+
   '<button class="star'+(it.pri?' on':'')+'" data-act="pri" data-key="'+key+'" data-si="'+si+'" data-id="'+it.id+'" aria-label="'+(it.pri?'remove priority':'mark as priority')+'" title="'+(it.pri?'Priority — tap to unstar':'Mark as priority')+'">'+(it.pri?'★':'☆')+'</button>'+
   '<button class="x" data-act="del" data-key="'+key+'" data-si="'+si+'" data-id="'+it.id+'" aria-label="remove">✕</button></div>'}
+/* --- art ideas: simple bullet list at the bottom of the Art drawer --- */
+function artIdeasHTML(){var L=D.artIdeas=D.artIdeas||[];
+  return '<div class="panel" id="artideas"><h2>✏️ Art ideas</h2><p class="note" style="margin-top:0">Drawing ideas to try someday. Just a list, no progress tracking.</p>'+
+    (L.length?'<ul class="ideas" style="list-style:none;margin:0;padding:0">'+L.map(function(x){return '<li class="row"><span aria-hidden="true" style="flex:none;font-size:18px;line-height:1">•</span><div class="t"><span>'+esc(x.t)+'</span></div><button class="x" data-act="aidel" data-id="'+x.id+'" aria-label="remove idea">✕</button></li>'}).join('')+'</ul>':'<p class="note">Nothing yet — add your first idea below.</p>')+
+    '<form class="add" data-act="aidea"><input placeholder="Add a drawing idea…" aria-label="new art idea"><button class="btn">Add</button></form></div>'}
 function drawList(b){var key=b.k,secs=D.lists[key],img=key==='tattoo';
   var h=head(b,LISTSUB[key]||'')+'<div class="cols">';
   secs.forEach(function(s,si){h+='<div class="panel"><h2>'+esc(s.name)+'</h2>'+(s.items.length?priSort(s.items).map(function(it){return rowHTML(key,si,it,img)}).join(''):'<p class="note">Nothing yet.</p>')+
     '<form class="add" data-act="add" data-key="'+key+'" data-si="'+si+'"><input placeholder="Add to '+esc(s.name)+'…" aria-label="new item"><button class="btn">Add</button></form></div>'});
+  if(key==='art')h+=artIdeasHTML();
   if(key==='tobuy'){var fn=fashionNeeds();h+='<div class="panel"><h2>From the fashion gap list</h2>'+priSort(fn).map(function(f){return '<div class="row'+(f.pri?' pri':'')+'"><span class="ck" style="border-style:dashed"></span><div class="t"><span>'+esc(f.t)+'</span><small>'+esc(f.spec)+'</small></div><button class="star'+(f.pri?' on':'')+'" data-act="fpri" data-id="'+f.id+'" aria-label="'+(f.pri?'remove priority':'mark as priority')+'">'+(f.pri?'★':'☆')+'</button></div>'}).join('')+
     '<p class="note">Mark items "Have" in Endeavors → Fashion and they drop off here.</p><button class="btn pink" data-act="go" data-k="endeavors">Open fashion list →</button></div>'}
   return h+'</div>'}
@@ -2057,6 +2063,7 @@ $('#dwrap').addEventListener('click',function(e){var t=e.target.closest('[data-a
   if(a==='alall'){artAll[t.dataset.id]=!artAll[t.dataset.id];artOpen[t.dataset.id]=1;renderDrawer();return}
   if(a==='tick'){var it=findItem(t.dataset.key,+t.dataset.si,t.dataset.id);it.done=!it.done;if(it.done)it.doneOn=ymd(TODAY);else delete it.doneOn;save();renderDrawer();if(it.done)toast('Nice ✓');return}
   if(a==='del'){var s=D.lists[t.dataset.key][+t.dataset.si];s.items.forEach(function(x){if(x.id===t.dataset.id){D.removedItems=D.removedItems||{};D.removedItems[itemKey(t.dataset.key,x.t)]=ymd(TODAY)}});s.items=s.items.filter(function(x){return x.id!==t.dataset.id});save();renderDrawer();return}
+  if(a==='aidel'){D.artIdeas=(D.artIdeas||[]).filter(function(x){return x.id!==t.dataset.id});save();renderDrawer();return}
   if(a==='img'){imgTarget={key:t.dataset.key,si:+t.dataset.si,id:t.dataset.id};$('#filepick').click();return}
   if(a==='fimg'){imgTarget={f:t.dataset.id};$('#filepick').click();return}
   if(a==='fstat'){D.fashion.forEach(function(f){if(f.id===t.dataset.id){if(t.dataset.s==='have'&&f.status!=='have')f.haveOn=ymd(TODAY);if(t.dataset.s!=='have')delete f.haveOn;f.status=t.dataset.s}});save();renderDrawer();return}
@@ -2096,6 +2103,7 @@ $('#dwrap').addEventListener('toggle',function(e){var d=e.target;if(d&&d.classLi
 $('#dwrap').addEventListener('change',function(e){var t=e.target;if(t.dataset&&t.dataset.act==='pdate'&&t.value){pDate=t.value>ymd(TODAY)?ymd(TODAY):t.value;renderDrawer();var pf=$('#dwrap input[data-act="pdate"]');if(pf)pf.scrollIntoView({block:'center'})}});
 $('#dwrap').addEventListener('submit',function(e){e.preventDefault();var f=e.target,a=f.dataset.act,ins=f.querySelectorAll('input');
   if(a==='add'){var v=ins[0].value.trim();if(!v)return;if(D.removedItems)delete D.removedItems[itemKey(f.dataset.key,v)];D.lists[f.dataset.key][+f.dataset.si].items.push({id:uid(),t:v,done:false,addedOn:ymd(TODAY)})}
+  else if(a==='aidea'){var av=ins[0].value.trim();if(!av)return;D.artIdeas=D.artIdeas||[];D.artIdeas.push({id:uid(),t:av});save();renderDrawer();setTimeout(function(){var fi=$('#dwrap form[data-act="aidea"] input');if(fi)fi.focus()},30);return}
   else if(a==='alog'){var lv=ins[0].value.trim();if(!lv)return;var ai=artItem(f.dataset.si,f.dataset.id);(ai.log=ai.log||[]).push({id:uid(),d:ymd(TODAY),t:lv});artOpen[ai.id]=1;save();renderDrawer();toast('Logged ✓ nice progress');return}
   else if(a==='astep'){var sv2=ins[0].value.trim();if(!sv2)return;var ai4=artItem(f.dataset.si,f.dataset.id);(ai4.steps=ai4.steps||[]).push({id:uid(),t:sv2,done:false});artOpen[ai4.id]=1;save();renderDrawer();setTimeout(function(){var fi=$('#dwrap form[data-act="astep"][data-id="'+ai4.id+'"] input');if(fi)fi.focus()},30);return}
   else if(a==='hrename'){var nm=ins[0].value.trim(),hx=habitById(f.dataset.id);if(!nm||!hx)return;hx.name=nm;save();renderDrawer();toast('Renamed ✓');return}

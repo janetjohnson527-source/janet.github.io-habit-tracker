@@ -74,3 +74,7 @@ When you add a to-do / to-buy item through an "add if missing" startup update, t
 
 ## Dated lines in readings (Dec 2026)
 Stars readings (weekly + monthly) can have dated lines. Format: `DEC 9 · Title: what it means.` (also `DEC 8–10 · …` and `DEC 21 ONWARD · …`). A dated line only counts during its window (single date = day before to day after; range = those days; ONWARD = to month end). Shorter windows outweigh long ones. Each dated line (except ONWARD) shows as a ☾ star date in the calendar and Coming up, titled with the text between `·` and `:`. Undated lines count for the whole period. Avoid weekday words ("Sun", "Mon") inside dated lines.
+
+## Art ideas (Art drawer)
+- The Art drawer has a simple "Art ideas" bullet list at the bottom: just drawing ideas, no checkboxes or progress.
+- It's stored separately from the Art projects (as D.artIdeas), so Muse doesn't need to add to it. Only add ideas here if Janet asks.
