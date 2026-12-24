@@ -1466,8 +1466,8 @@ function rowHTML(key,si,it,withImg){return '<div class="row'+(it.done?' done':''
   '<button class="x" data-act="del" data-key="'+key+'" data-si="'+si+'" data-id="'+it.id+'" aria-label="remove">✕</button></div>'}
 /* --- art ideas: simple bullet list at the bottom of the Art drawer --- */
 function artIdeasHTML(){var L=D.artIdeas=D.artIdeas||[];
-  return '<div class="panel" id="artideas"><h2>✏️ Art ideas</h2><p class="note" style="margin-top:0">Drawing ideas to try someday. Just a list, no progress tracking.</p>'+
-    (L.length?'<ul class="ideas" style="list-style:none;margin:0;padding:0">'+L.map(function(x){return '<li class="row"><span aria-hidden="true" style="flex:none;font-size:18px;line-height:1">•</span><div class="t"><span>'+esc(x.t)+'</span></div><button class="x" data-act="aidel" data-id="'+x.id+'" aria-label="remove idea">✕</button></li>'}).join('')+'</ul>':'<p class="note">Nothing yet — add your first idea below.</p>')+
+  return '<div class="panel" id="artideas"><h2>✏️ Art ideas</h2><p class="note" style="margin-top:0">Drawing ideas to try someday. Tick one off when you’ve done it.</p>'+
+    (L.length?'<ul class="ideas" style="list-style:none;margin:0;padding:0">'+L.map(function(x){return '<li class="row'+(x.done?' done':'')+'"><button class="ck'+(x.done?' on':'')+'" data-act="aidone" data-id="'+x.id+'" aria-label="'+(x.done?'mark not done':'mark done')+'">'+(x.done?'✓':'')+'</button><div class="t"><span>'+esc(x.t)+'</span></div></li>'}).join('')+'</ul>':'<p class="note">Nothing yet — add your first idea below.</p>')+
     '<form class="add" data-act="aidea"><input placeholder="Add a drawing idea…" aria-label="new art idea"><button class="btn">Add</button></form></div>'}
 function drawList(b){var key=b.k,secs=D.lists[key],img=key==='tattoo';
   var h=head(b,LISTSUB[key]||'')+'<div class="cols">';
@@ -2063,7 +2063,7 @@ $('#dwrap').addEventListener('click',function(e){var t=e.target.closest('[data-a
   if(a==='alall'){artAll[t.dataset.id]=!artAll[t.dataset.id];artOpen[t.dataset.id]=1;renderDrawer();return}
   if(a==='tick'){var it=findItem(t.dataset.key,+t.dataset.si,t.dataset.id);it.done=!it.done;if(it.done)it.doneOn=ymd(TODAY);else delete it.doneOn;save();renderDrawer();if(it.done)toast('Nice ✓');return}
   if(a==='del'){var s=D.lists[t.dataset.key][+t.dataset.si];s.items.forEach(function(x){if(x.id===t.dataset.id){D.removedItems=D.removedItems||{};D.removedItems[itemKey(t.dataset.key,x.t)]=ymd(TODAY)}});s.items=s.items.filter(function(x){return x.id!==t.dataset.id});save();renderDrawer();return}
-  if(a==='aidel'){D.artIdeas=(D.artIdeas||[]).filter(function(x){return x.id!==t.dataset.id});save();renderDrawer();return}
+  if(a==='aidone'){var ax=(D.artIdeas||[]).filter(function(x){return x.id===t.dataset.id})[0];if(ax){if(ax.done){delete ax.done;delete ax.doneOn}else{ax.done=true;ax.doneOn=ymd(TODAY)}save();renderDrawer();if(ax.done)toast('Nice ✓')}return}
   if(a==='img'){imgTarget={key:t.dataset.key,si:+t.dataset.si,id:t.dataset.id};$('#filepick').click();return}
   if(a==='fimg'){imgTarget={f:t.dataset.id};$('#filepick').click();return}
   if(a==='fstat'){D.fashion.forEach(function(f){if(f.id===t.dataset.id){if(t.dataset.s==='have'&&f.status!=='have')f.haveOn=ymd(TODAY);if(t.dataset.s!=='have')delete f.haveOn;f.status=t.dataset.s}});save();renderDrawer();return}
