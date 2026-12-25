@@ -1466,9 +1466,11 @@ function rowHTML(key,si,it,withImg){return '<div class="row'+(it.done?' done':''
   '<button class="x" data-act="del" data-key="'+key+'" data-si="'+si+'" data-id="'+it.id+'" aria-label="remove">✕</button></div>'}
 /* --- art ideas: simple bullet list at the bottom of the Art drawer --- */
 function artIdeasHTML(){var L=D.artIdeas=D.artIdeas||[];
-  return '<div class="panel" id="artideas"><h2>✏️ Art ideas</h2><p class="note" style="margin-top:0">Drawing ideas to try someday. Tick one off when you’ve done it.</p>'+
-    (L.length?'<ul class="ideas" style="list-style:none;margin:0;padding:0">'+L.map(function(x){return '<li class="row'+(x.done?' done':'')+'"><button class="ck'+(x.done?' on':'')+'" data-act="aidone" data-id="'+x.id+'" aria-label="'+(x.done?'mark not done':'mark done')+'">'+(x.done?'✓':'')+'</button><div class="t"><span>'+esc(x.t)+'</span></div></li>'}).join('')+'</ul>':'<p class="note">Nothing yet — add your first idea below.</p>')+
-    '<form class="add" data-act="aidea"><input placeholder="Add a drawing idea…" aria-label="new art idea"><button class="btn">Add</button></form></div>'}
+  var nDone=L.filter(function(x){return x.done}).length;
+  return '<div class="panel" id="artideas"><h2>✏️ Art ideas</h2><p class="note" style="margin-top:0">Drawing ideas to try someday. Tick one off when you’ve done it — it shows up in your Wins.</p>'+
+    (L.length?'<ul class="ideas" style="list-style:none;margin:0;padding:0">'+L.map(function(x){return '<li class="row'+(x.done?' done':'')+'"><button class="ck'+(x.done?' on':'')+'" data-act="aidone" data-id="'+x.id+'" aria-label="'+(x.done?'mark not done':'mark done')+'">'+(x.done?'✓':'')+'</button><div class="t"><span>'+esc(x.t)+'</span></div><button class="x" data-act="aidel" data-id="'+x.id+'" aria-label="delete idea">✕</button></li>'}).join('')+'</ul>':'<p class="note">Nothing yet — add your first idea below.</p>')+
+    (nDone?'<div style="margin-top:10px"><button class="btn white" data-act="aiclear">Clear checked off ('+nDone+')</button></div>':'')+
+    '<form class="add" data-act="aidea" style="margin-top:12px"><input placeholder="Add a drawing idea…" aria-label="new art idea"><button class="btn">Add</button></form></div>'}
 function drawList(b){var key=b.k,secs=D.lists[key],img=key==='tattoo';
   var h=head(b,LISTSUB[key]||'')+'<div class="cols">';
   secs.forEach(function(s,si){h+='<div class="panel"><h2>'+esc(s.name)+'</h2>'+(s.items.length?priSort(s.items).map(function(it){return rowHTML(key,si,it,img)}).join(''):'<p class="note">Nothing yet.</p>')+
@@ -1863,7 +1865,7 @@ function smartCheers(add,ctx){var td=ymd(TODAY),t=todayStats(),p=period(),low=p.
   try{// 3. cycle-aware
     if(low&&t.n>=3&&t.n<t.of)add(['home','habits'],6,'💛',t.n+' habits on a '+PH[p.phase].n.toLowerCase()+' day — that counts double. Be proud of that.');
     if(hi&&t.n===t.of&&t.of)add(['home','habits'],8,'🚀','Perfect day in your '+PH[p.phase].n.toLowerCase()+' phase — you’re on fire!');
-    var dn=0;['todo','tobuy','art','hobbies','endeavors'].forEach(function(k){(D.lists[k]||[]).forEach(function(s){s.items.forEach(function(it){if(it.done&&it.doneOn===td)dn++})})});
+    var dn=0;(D.artIdeas||[]).forEach(function(it){if(it.done&&it.doneOn===td)dn++});['todo','tobuy','art','hobbies','endeavors'].forEach(function(k){(D.lists[k]||[]).forEach(function(s){s.items.forEach(function(it){if(it.done&&it.doneOn===td)dn++})})});
     if(dn>=2)add(['home','todo'],low?7:6,'🎉',dn+' things crossed off today'+(low?' — on a low-energy day, too!':'!'));
   }catch(e){}
   try{// 4. milestones (this week)
@@ -1893,6 +1895,7 @@ function insightTips(){var out=[],seed=Math.floor(TODAY.getTime()/864e5);
 function weekRecap(off){var ws=addDays(weekStart(TODAY),7*off),we=addDays(ws,6),end=we<TODAY?we:TODAY,days=daysBetween(ws,end)+1,tot=0,best=null,of=dailyHabits().length||1;
   for(var i=0;i<days;i++){var d=addDays(ws,i),n=dailyDone(hDone(ymd(d)));tot+=n;if(!best||n>best.n)best={d:d,n:n}}
   var a=ymd(ws),b=ymd(we),inW=function(x){return x&&x>=a&&x<=b},fin=[];['todo','tobuy','art','hobbies','endeavors'].forEach(function(k){(D.lists[k]||[]).forEach(function(s){s.items.forEach(function(it){if(it.done&&inW(it.doneOn))fin.push(it.t)})})});
+  (D.artIdeas||[]).forEach(function(it){if(it.done&&inW(it.doneOn))fin.push(it.t)});
   var art=0,steps=0;(D.lists.art||[]).forEach(function(s){s.items.forEach(function(it){(it.log||[]).forEach(function(l){if(inW(l.d))art++});(it.steps||[]).forEach(function(x){if(x.done&&inW(x.doneOn))steps++})})});
   var water=0;for(var j=0;j<days;j++)if(hDone(ymd(addDays(ws,j))).indexOf('water')>-1)water++;
   var wins=(D.wins||[]).filter(function(w){return inW(w.d)}),weekly=D.habits.filter(function(h){return h.weekly}).map(function(h){return h.name+' '+weeklyCount(h,end)+'/'+h.weekly});
@@ -2063,6 +2066,8 @@ $('#dwrap').addEventListener('click',function(e){var t=e.target.closest('[data-a
   if(a==='alall'){artAll[t.dataset.id]=!artAll[t.dataset.id];artOpen[t.dataset.id]=1;renderDrawer();return}
   if(a==='tick'){var it=findItem(t.dataset.key,+t.dataset.si,t.dataset.id);it.done=!it.done;if(it.done)it.doneOn=ymd(TODAY);else delete it.doneOn;save();renderDrawer();if(it.done)toast('Nice ✓');return}
   if(a==='del'){var s=D.lists[t.dataset.key][+t.dataset.si];s.items.forEach(function(x){if(x.id===t.dataset.id){D.removedItems=D.removedItems||{};D.removedItems[itemKey(t.dataset.key,x.t)]=ymd(TODAY)}});s.items=s.items.filter(function(x){return x.id!==t.dataset.id});save();renderDrawer();return}
+  if(a==='aidel'){D.artIdeas=(D.artIdeas||[]).filter(function(x){return x.id!==t.dataset.id});save();renderDrawer();return}
+  if(a==='aiclear'){var nC=(D.artIdeas||[]).filter(function(x){return x.done}).length;if(!nC)return;if(!confirm('Clear the '+nC+' checked-off idea'+(nC===1?'':'s')+'? They leave the list and this week’s Wins.'))return;D.artIdeas=(D.artIdeas||[]).filter(function(x){return !x.done});save();renderDrawer();toast('Cleared ✓');return}
   if(a==='aidone'){var ax=(D.artIdeas||[]).filter(function(x){return x.id===t.dataset.id})[0];if(ax){if(ax.done){delete ax.done;delete ax.doneOn}else{ax.done=true;ax.doneOn=ymd(TODAY)}save();renderDrawer();if(ax.done)toast('Nice ✓')}return}
   if(a==='img'){imgTarget={key:t.dataset.key,si:+t.dataset.si,id:t.dataset.id};$('#filepick').click();return}
   if(a==='fimg'){imgTarget={f:t.dataset.id};$('#filepick').click();return}
@@ -2446,6 +2451,7 @@ function winsFeed(){var ws=ymd(weekStart(TODAY)),td=ymd(TODAY),PT=posThemes(),wi
   ct.forEach(function(x){var k=cheerKind(x);if(k==='win'){if(['🎉','🙌','🗓️','💫'].indexOf(x.ic)>-1)return;var al=alignOf(x.txt,null,PT);wins.push({ic:x.ic,txt:x.txt,sub:'today',al:al,go:x.go,auto:1})}else if(k==='near')near.push(x);else if(k==='ins')ins.push(x)});
   (D.wins||[]).filter(function(w){return w.d>=ws}).slice().reverse().forEach(function(w){wins.push({ic:'🙌',txt:w.t,sub:'you logged it · '+dayLab(w.d),al:alignOf(w.t,'todo',PT),id:w.id})});
   ['todo','tobuy','art','hobbies','endeavors'].forEach(function(k){(D.lists[k]||[]).forEach(function(s){s.items.forEach(function(it){if(it.done&&it.doneOn&&it.doneOn>=ws)wins.push({ic:'✓',txt:it.t,sub:bucketOf(k).name+' · '+dayLab(it.doneOn),al:alignOf(it.t,k,PT),d:it.doneOn})})})});
+  (D.artIdeas||[]).forEach(function(it){if(it.done&&it.doneOn&&it.doneOn>=ws)wins.push({ic:'✓',txt:it.t,sub:'Art ideas · '+dayLab(it.doneOn),al:alignOf(it.t,'art',PT),d:it.doneOn})});
   (D.lists.art||[]).forEach(function(s){s.items.forEach(function(it){var n=(it.log||[]).filter(function(l){return l.d>=ws}).length+(it.steps||[]).filter(function(x){return x.done&&x.doneOn>=ws}).length;if(n)wins.push({ic:'🎨',txt:it.t+': '+n+' progress update'+(n===1?'':'s'),sub:'Art · this week',al:PT.create||null})})});
   wins.sort(function(a,b){return (b.al?1:0)-(a.al?1:0)});
   return {wins:wins,near:near.slice(0,2),ins:ins.slice(0,1),count:wins.length,aligned:wins.filter(function(w){return w.al}).length,PT:PT}}
