@@ -1477,7 +1477,7 @@ function drawList(b){var key=b.k,secs=D.lists[key],img=key==='tattoo';
   secs.forEach(function(s,si){h+='<div class="panel"><h2>'+esc(s.name)+'</h2>'+(s.items.length?priSort(s.items).map(function(it){return rowHTML(key,si,it,img)}).join(''):'<p class="note">Nothing yet.</p>')+
     '<form class="add" data-act="add" data-key="'+key+'" data-si="'+si+'"><input placeholder="Add to '+esc(s.name)+'…" aria-label="new item"><button class="btn">Add</button></form></div>'});
   if(key==='art')h+=artIdeasHTML();
-  if(key==='tobuy'){var fn=fashionNeeds();h+='<div class="panel"><h2>From the fashion gap list</h2>'+priSort(fn).map(function(f){return '<div class="row'+(f.pri?' pri':'')+'"><span class="ck" style="border-style:dashed"></span><div class="t"><span>'+esc(f.t)+'</span><small>'+esc(f.spec)+'</small></div><button class="star'+(f.pri?' on':'')+'" data-act="fpri" data-id="'+f.id+'" aria-label="'+(f.pri?'remove priority':'mark as priority')+'">'+(f.pri?'★':'☆')+'</button></div>'}).join('')+
+  if(key==='tobuy'){var fn=fashionNeeds();h+='<div class="panel"><h2>From the fashion gap list</h2>'+priSort(fn).map(function(f){return '<div class="row'+(f.pri?' pri':'')+'"><button class="ck" data-act="fhave" data-id="'+f.id+'" aria-label="mark as have" style="border-style:dashed"></button><div class="t"><span>'+esc(f.t)+'</span><small>'+esc(f.spec)+'</small></div><button class="star'+(f.pri?' on':'')+'" data-act="fpri" data-id="'+f.id+'" aria-label="'+(f.pri?'remove priority':'mark as priority')+'">'+(f.pri?'★':'☆')+'</button></div>'}).join('')+
     '<p class="note">Mark items "Have" in Endeavors → Fashion and they drop off here.</p><button class="btn pink" data-act="go" data-k="endeavors">Open fashion list →</button></div>'}
   return h+'</div>'}
 
@@ -2076,6 +2076,7 @@ $('#dwrap').addEventListener('click',function(e){var t=e.target.closest('[data-a
   if(a==='aidone'){var ax=(D.artIdeas||[]).filter(function(x){return x.id===t.dataset.id})[0];if(ax){if(ax.done){delete ax.done;delete ax.doneOn}else{ax.done=true;ax.doneOn=ymd(TODAY)}save();renderDrawer();if(ax.done)toast('Nice ✓')}return}
   if(a==='img'){imgTarget={key:t.dataset.key,si:+t.dataset.si,id:t.dataset.id};$('#filepick').click();return}
   if(a==='fimg'){imgTarget={f:t.dataset.id};$('#filepick').click();return}
+  if(a==='fhave'){D.fashion.forEach(function(f){if(f.id===t.dataset.id&&f.status!=='have'){f.status='have';f.haveOn=ymd(TODAY)}});save();renderDrawer();if(typeof toast==='function')toast('Marked as have ✓');return}
   if(a==='fstat'){D.fashion.forEach(function(f){if(f.id===t.dataset.id){if(t.dataset.s==='have'&&f.status!=='have')f.haveOn=ymd(TODAY);if(t.dataset.s!=='have')delete f.haveOn;f.status=t.dataset.s}});save();renderDrawer();return}
   if(a==='jar'){var jd=ymd(hDay||TODAY),cur=waterN(jd),i=+t.dataset.n,nn=i<=cur?(i===cur?i-1:i):i,row=t.closest('.wpanel');
     var chg=setWater(jd,nn);[].forEach.call(row.querySelectorAll('.jarb'),function(b){var k=+b.dataset.n;b.classList.toggle('full',k<=nn);b.setAttribute('aria-label','Water jar '+k+(k<=nn?', done':''))});
