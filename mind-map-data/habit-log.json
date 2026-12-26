@@ -128,7 +128,8 @@
       "zoloft": true
     },
     "2026-12-26": {
-      "vit": true
+      "vit": true,
+      "clean": true
     }
   }
 }
