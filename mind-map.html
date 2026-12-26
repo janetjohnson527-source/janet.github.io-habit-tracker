@@ -1835,13 +1835,18 @@ function drawNails(b){var n=nails();
   return h}
 
 /* --- endeavors --- */
+/* fashion tiles, shared by the main grid and the collapsed Have section */
+function fashTiles(list){return list.map(function(f){return '<div class="item"><b>'+esc(f.t)+'</b><div class="spec">'+esc(f.spec)+'</div><div class="slot" data-act="fimg" data-id="'+f.id+'">'+(f.img?'<img src="'+f.img+'" alt="">':'+ add image reference')+'</div>'+
+    '<div class="status">'+[['need','Need'],['close','Close'],['have','Have']].map(function(s){return '<button class="'+(f.status===s[0]?'on':'')+'" data-act="fstat" data-id="'+f.id+'" data-s="'+s[0]+'">'+s[1]+'</button>'}).join('')+'</div></div>'}).join('')}
+/* items marked Have: tucked into a collapsed section at the bottom */
+function fashHaveSec(){var hv=D.fashion.filter(function(f){return f.status==='have'});if(!hv.length)return '';
+  return '<details class="havesec" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700;padding:8px 2px">Have ('+hv.length+') — tap to show</summary><div class="cols" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-top:12px">'+fashTiles(hv)+'</div></details>'}
 function drawEndeavors(b){
   var h=head(b,'Vision Board 2027 — thoughts to fold in gradually, not a rush list. Every fashion item carries a spec + an image slot. Items marked Need show up in To Buy.')+
   '<div class="panel"><h2>Vision Board 2027</h2><div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">'+D.vision.map(function(v){return '<div class="vcard"><b>'+esc(v.t)+'</b>'+esc(v.b)+'</div>'}).join('')+'</div></div>'+
   '<div class="panel"><h2>Fashion gap list — winter / WFH first</h2><div class="cols" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px">'+
-  D.fashion.map(function(f){return '<div class="item"><b>'+esc(f.t)+'</b><div class="spec">'+esc(f.spec)+'</div><div class="slot" data-act="fimg" data-id="'+f.id+'">'+(f.img?'<img src="'+f.img+'" alt="">':'+ add image reference')+'</div>'+
-    '<div class="status">'+[['need','Need'],['close','Close'],['have','Have']].map(function(s){return '<button class="'+(f.status===s[0]?'on':'')+'" data-act="fstat" data-id="'+f.id+'" data-s="'+s[0]+'">'+s[1]+'</button>'}).join('')+'</div></div>'}).join('')+
-  '</div><form class="add" data-act="addf" style="margin-top:16px"><input placeholder="Item (e.g. Satin cami — grey)" aria-label="item"><input placeholder="Spec: fit, fabric, color, details" aria-label="spec"><button class="btn">Add</button></form></div>';
+  fashTiles(D.fashion.filter(function(f){return f.status!=='have'}))+
+  '</div>'+fashHaveSec()+'<form class="add" data-act="addf" style="margin-top:16px"><input placeholder="Item (e.g. Satin cami — grey)" aria-label="item"><input placeholder="Spec: fit, fabric, color, details" aria-label="spec"><button class="btn">Add</button></form></div>';
   return h}
 
 
