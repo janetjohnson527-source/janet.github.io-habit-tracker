@@ -1761,6 +1761,34 @@ function pNormal(p){var day=cdMod(p.day),pt=pPattern(day),tips=ptips()[p.phase]|
   if(pt.notes.length)h+='<div style="margin-top:6px"><b>Your note'+(pt.notes.length>1?' (latest)':'')+':</b> “'+esc(pt.notes[0].n)+'”</div>';
   if(tips.length)h+='<div style="margin-top:6px"><b>What helps you:</b> '+tips.map(function(t){return esc(t.t)}).join(' · ')+'</div>';
   return h}
+/* ---- "what's normal for you" by part of the phase (front/back half), from your own log ---- */
+var SYM_POS=['High energy','Feeling great'],SYM_NEG=['Tired','Low mood','Anxious','Irritable','Headache','Cramps','Back pain','Can’t sleep'];
+function phaseSpan(ph){var c=D.period.cycle,b=curBleed(),ov=Math.round(c/2);
+  if(ph==='mens')return [1,b];if(ph==='foll')return [b+1,ov-2];if(ph==='ovu')return [ov-1,ov];return [ov+1,c]}
+/* splits the phase into front and back halves (luteal is longer, so its back half is its own stretch) */
+function stretchOf(day){var p=phaseFor(day),r=phaseSpan(p),s=r[0],e=r[1],len=e-s+1;
+  if(len<4)return {ph:p,a:s,z:e,back:false,len:len};
+  var half=s+Math.ceil(len/2),back=day>=half;return {ph:p,a:back?half:s,z:back?e:half-1,back:back,len:len}}
+function stretchStats(a,z){var st=D.period.starts.slice().sort(),L=plog(),H=dailyHabits().length||1,today=ymd(TODAY),days=0,cyc=0,cnt={},pos=0,neg=0,hp=0,hd=0;
+  st.forEach(function(s0){var had=false,d0=parse(s0);
+    for(var cd=a;cd<=z;cd++){var ds=ymd(new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+cd-1));if(ds>today)continue;
+      var e=L[ds],sy=(e&&e.s)||[],dn=hDone(ds);if(!sy.length&&!(e&&e.n)&&!dn.length)continue;
+      days++;had=true;sy.forEach(function(x){cnt[x]=(cnt[x]||0)+1;if(SYM_POS.indexOf(x)>-1)pos++;if(SYM_NEG.indexOf(x)>-1)neg++});
+      if(dn.length){hd++;hp+=Math.min(1,dn.length/H)}}
+    if(had)cyc++});
+  return {days:days,cyc:cyc,cnt:cnt,pos:pos,neg:neg,habitPct:hd?Math.round(hp/hd*100):null}}
+function stretchNormal(p){var day=cdMod(p.day),S=stretchOf(day),st=stretchStats(S.a,S.z),tips=ptips()[p.phase]||[],pt=pPattern(day),h='',nm=PH[p.phase].n.toLowerCase();
+  var lab=(S.len>=4?(S.back?'Back half':'Front half')+' of your '+nm+' phase':'Your '+nm+' phase')+' · days '+S.a+'–'+S.z;
+  h+='<div style="margin-top:8px"><b>'+esc(lab)+'</b></div>';
+  if(st.days<3)h+='<div style="margin-top:4px">Not enough logs for this stretch yet. Keep logging and this fills in on its own.</div>';
+  else{var lean=(st.pos-st.neg)/st.days,en=lean>0.3?'usually up':lean<-0.3?'usually lower':'usually steady';
+    h+='<div style="margin-top:4px">Energy: <b>'+en+'</b> · based on '+st.days+' logged day'+(st.days>1?'s':'')+' across '+st.cyc+' cycle'+(st.cyc>1?'s':'')+'.</div>';
+    var top=Object.keys(st.cnt).sort(function(x,y){return st.cnt[y]-st.cnt[x]}).slice(0,4);
+    if(top.length)h+='<div style="margin-top:4px">You usually log: '+top.map(function(k){return esc(k.toLowerCase())+' ('+st.cnt[k]+'×)'}).join(', ')+'.</div>';
+    if(st.habitPct!==null)h+='<div style="margin-top:4px">Habits: you usually finish about <b>'+st.habitPct+'%</b> of them in this stretch.</div>'}
+  if(pt.notes.length)h+='<div style="margin-top:6px"><b>Your note'+(pt.notes.length>1?' (latest)':'')+':</b> “'+esc(pt.notes[0].n)+'”</div>';
+  if(tips.length)h+='<div style="margin-top:6px"><b>What helps you:</b> '+tips.map(function(t){return esc(t.t)}).join(' · ')+'</div>';
+  return h}
 /* ---- adjusting the period itself ---- */
 function pEnds(){if(!D.period.ends)D.period.ends={};return D.period.ends}
 function curBleed(){var p=D.period,last=p.starts[p.starts.length-1],e=pEnds()[last];return e?Math.max(1,daysBetween(parse(last),parse(e))+1):p.bleed}
@@ -1794,7 +1822,7 @@ function drawPNotes(p){var ds=pDate||ymd(TODAY),e=plog()[ds]||{s:[],n:''},cd=cyc
 function drawPeriod(b){var p=period(),ph=PH[p.phase];
   var h=head(b,'Estimates use a '+D.period.cycle+'-day cycle and '+D.period.bleed+' bleed days. Tap "Period started today" when it starts and everything recalculates.')+
   '<div class="cols"><div class="panel">'+ringSVG(p.day)+'<p style="font-weight:900;font-size:18px;margin:10px 0 2px">'+ph.n+' — Day '+p.day+'</p><p style="margin:0;font-weight:700">Next period est.: '+nice(p.next)+' <span class="note">(predicted)</span></p>'+
-  '<div class="callout" style="background:'+phc(p.phase)+';color:'+txtOn(phc(p.phase))+'"><b>What’s normal right now:</b> '+ph.tip+pNormal(p)+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pink" data-act="pstart">Period started today</button><button class="btn white" data-act="pundo">Undo last start</button>'+(p.day<=12&&!pEnds()[D.period.starts[D.period.starts.length-1]]?'<button class="btn white" data-act="pend">Period ended today</button>':'')+'</div></div>'+
+  '<div class="callout" style="background:'+phc(p.phase)+';color:'+txtOn(phc(p.phase))+'"><b>What’s normal right now:</b> '+ph.tip+stretchNormal(p)+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pink" data-act="pstart">Period started today</button><button class="btn white" data-act="pundo">Undo last start</button>'+(p.day<=12&&!pEnds()[D.period.starts[D.period.starts.length-1]]?'<button class="btn white" data-act="pend">Period ended today</button>':'')+'</div></div>'+
   '<div class="panel"><h2>Tap a phase to see what it means</h2>'+['mens','foll','ovu','lut'].map(function(k){return '<button class="phase" style="background:'+phc(k)+';color:'+txtOn(phc(k))+'" data-act="phase" data-ph="'+k+'">'+PH[k].n+'</button>'}).join('')+'<div id="phinfo" class="callout" style="background:'+phc(p.phase)+';color:'+txtOn(phc(p.phase))+'"><b>'+ph.n+'</b><br>'+ph.body+'</div>'+
   '<h2 style="margin-top:16px">Next 7 days</h2>'+[0,1,2,3,4,5,6].map(function(i){var d=addDays(TODAY,i),pk=phaseFor(daysBetween(p.last,d)+1),ev=D.events.filter(function(e){return e.date===ymd(d)});if(ymd(d)===ymd(nails().next))ev=ev.concat([{title:'Nails due'}]);
     return '<div class="row"><span class="phase" style="background:'+phc(pk)+';color:'+txtOn(phc(pk))+';margin:0;min-width:96px;text-align:center">'+PH[pk].n+'</span><div class="t"><span>'+nice(d)+'</span>'+(ev.length?'<small>'+ev.map(function(e){return esc(e.title)}).join(' · ')+'</small>':'')+'</div></div>'}).join('')+'</div></div>'+
