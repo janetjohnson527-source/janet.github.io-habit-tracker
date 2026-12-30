@@ -137,7 +137,8 @@
     },
     "2026-12-29": {
       "shower": true,
-      "lymph": true
+      "lymph": true,
+      "mouth": true
     }
   }
 }
