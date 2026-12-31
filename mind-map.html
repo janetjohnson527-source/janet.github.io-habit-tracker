@@ -1366,7 +1366,7 @@ function summary(k){
 }
 
 /* ============ nudges: a small pill on the home bar; tap to see up to 2 gentle reminders ============ */
-function nudgeList(){var out=[],dh=dailyHabits(),ph=period().phase,done=function(x){return hasOn(x.id,TODAY)};
+function nudgeList(){var out=[],dh=dailyHabits().filter(function(x){return !/zoloft/i.test(x.name)}),ph=period().phase,done=function(x){return hasOn(x.id,TODAY)};/* Zoloft is exempt from nudges */
   /* streak: 3+ days running (counts through yesterday if today isn't ticked yet) */
   var streaks=dh.map(function(x){var n=0,k=done(x)?0:1;for(;k<60;k++){if(hasOn(x.id,addDays(TODAY,-k)))n++;else break}return {x:x,n:n}}).filter(function(s){return s.n>=3}).sort(function(a,b){return b.n-a.n});
   streaks.slice(0,1).forEach(function(s){out.push({id:s.x.id,t:done(s.x)?esc(s.x.name)+': '+s.n+' days in a row — keep it rolling.':esc(s.x.name)+': '+s.n+' days in a row — today keeps it going.'})});
@@ -1382,7 +1382,7 @@ function nudgeList(){var out=[],dh=dailyHabits(),ph=period().phase,done=function
 function nudgePill(){var b=$('#npill');if(!b)return;var L=nudgeList();
   if(!b.dataset.bound){b.dataset.bound='1';b.addEventListener('click',openNudges)}
   if(!L.length){b.style.display='none';return}
-  b.style.display='';$('#npshort').textContent=L[0].t.replace(/<[^>]+>/g,'').slice(0,40)+(L[0].t.length>40?'…':'');$('#npcount').textContent=L.length>1?'+'+(L.length-1):''}
+  b.style.display='';$('#npshort').textContent='Nudges';$('#npcount').textContent=L.length}
 function openNudges(){var pop=$('#npanel');if(!pop){pop=document.createElement('div');pop.id='npanel';pop.setAttribute('role','dialog');pop.style.cssText='position:fixed;z-index:70;width:320px;max-width:calc(100vw - 24px);background:#fff8e7;color:#2a1d12;border:3px solid #2a1d12;border-radius:16px;padding:12px 14px;box-shadow:4px 4px 0 #2a1d12;font-weight:600;font-size:14px;line-height:1.4;display:none';document.body.appendChild(pop)}
   if(pop.style.display==='block'){pop.style.display='none';return}
   var L=nudgeList();pop.innerHTML='<b style="display:block;margin-bottom:4px">✦ Nudges for today</b>'+(L.length?L.map(function(o){return '<div style="margin-top:8px">'+o.t+'</div>'}).join(''):'<div style="margin-top:8px">Nothing to nudge today — nice.</div>');
