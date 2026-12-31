@@ -1053,7 +1053,7 @@ body.dopen #pillbar{top:14px!important;bottom:auto!important;right:16px!importan
 })();
 </script>
 
-<div id="pillbar"><button type="button" class="wrappill cheerpill" id="cpill" aria-label="Wins this week">✦ <span>Wins</span> <b id="cpcount" class="cpc">0</b></button><button type="button" class="wrappill starpill" id="spill" aria-label="Your stars — paste horoscopes">☾ <span>Stars</span></button><button type="button" class="wrappill" id="wpill" aria-label="Open your month, wrapped">✨ <span id="wpname">Wrapped</span></button><button type="button" class="themepill" id="tpill" aria-haspopup="true" aria-label="Change theme"><i></i><span id="tname">Folders</span></button><div class="tmenu" id="tmenu" role="menu"></div></div>
+<div id="pillbar"><button type="button" class="wrappill" id="npill" aria-label="Nudges for today" aria-haspopup="true" style="display:none">✦ <span id="npshort"></span> <b id="npcount" class="cpc"></b></button><button type="button" class="wrappill cheerpill" id="cpill" aria-label="Wins this week">✦ <span>Wins</span> <b id="cpcount" class="cpc">0</b></button><button type="button" class="wrappill starpill" id="spill" aria-label="Your stars — paste horoscopes">☾ <span>Stars</span></button><button type="button" class="wrappill" id="wpill" aria-label="Open your month, wrapped">✨ <span id="wpname">Wrapped</span></button><button type="button" class="themepill" id="tpill" aria-haspopup="true" aria-label="Change theme"><i></i><span id="tname">Folders</span></button><div class="tmenu" id="tmenu" role="menu"></div></div>
 <div id="deco" aria-hidden="true"></div>
 
 <svg class="spk fo-only" aria-hidden="true" style="left:3%;top:40px" width="30" height="30" viewBox="-15 -15 30 30"><path class="tw" fill="#fff" d="M0 -12 C1.5 -3,3 -1.5,12 0 C3 1.5,1.5 3,0 12 C-1.5 3,-3 1.5,-12 0 C-3 -1.5,-1.5 -3,0 -12 Z"/></svg>
@@ -1365,10 +1365,37 @@ function summary(k){
   return s;
 }
 
+/* ============ nudges: a small pill on the home bar; tap to see up to 2 gentle reminders ============ */
+function nudgeList(){var out=[],dh=dailyHabits(),ph=period().phase,done=function(x){return hasOn(x.id,TODAY)};
+  /* streak: 3+ days running (counts through yesterday if today isn't ticked yet) */
+  var streaks=dh.map(function(x){var n=0,k=done(x)?0:1;for(;k<60;k++){if(hasOn(x.id,addDays(TODAY,-k)))n++;else break}return {x:x,n:n}}).filter(function(s){return s.n>=3}).sort(function(a,b){return b.n-a.n});
+  streaks.slice(0,1).forEach(function(s){out.push({id:s.x.id,t:done(s.x)?esc(s.x.name)+': '+s.n+' days in a row — keep it rolling.':esc(s.x.name)+': '+s.n+' days in a row — today keeps it going.'})});
+  /* milestone: a habit between 40% and 49% this month */
+  dh.map(function(x){return {x:x,sp:monthPct(x).sp}}).filter(function(m){return m.sp>=40&&m.sp<50&&!out.some(function(o){return o.id===m.x.id})}).slice(0,1).forEach(function(m){out.push({id:m.x.id,t:esc(m.x.name)+' is at '+m.sp+'% this month — a few more days gets you to 50%.'})});
+  /* cycle-soft: low-energy phase, basics only */
+  if(ph==='mens')out.push({id:'cycle',t:'Low-energy phase: basics only — one small thing counts.'});
+  /* gentle revival: untouched 7+ days, never guilt */
+  if(ph!=='mens')dh.map(function(x){var k=0;while(k<60&&!hasOn(x.id,addDays(TODAY,-k)))k++;return {x:x,k:k}}).filter(function(r){return r.k>=7&&r.k<60&&!out.some(function(o){return o.id===r.x.id})}).slice(0,1).forEach(function(r){out.push({id:r.x.id,t:'No '+esc(r.x.name.toLowerCase())+' in '+r.k+' days — 2 minutes counts.'})});
+  /* close today: a few left to tick */
+  var left=dh.filter(function(x){return !done(x)}).length;if(left>=1&&left<=3&&out.length<2)out.push({id:'today',t:left+' small '+(left===1?'thing':'things')+' left today — you’re close.'});
+  return out.slice(0,2)}
+function nudgePill(){var b=$('#npill');if(!b)return;var L=nudgeList();
+  if(!b.dataset.bound){b.dataset.bound='1';b.addEventListener('click',openNudges)}
+  if(!L.length){b.style.display='none';return}
+  b.style.display='';$('#npshort').textContent=L[0].t.replace(/<[^>]+>/g,'').slice(0,40)+(L[0].t.length>40?'…':'');$('#npcount').textContent=L.length>1?'+'+(L.length-1):''}
+function openNudges(){var pop=$('#npanel');if(!pop){pop=document.createElement('div');pop.id='npanel';pop.setAttribute('role','dialog');pop.style.cssText='position:fixed;z-index:70;width:320px;max-width:calc(100vw - 24px);background:#fff8e7;color:#2a1d12;border:3px solid #2a1d12;border-radius:16px;padding:12px 14px;box-shadow:4px 4px 0 #2a1d12;font-weight:600;font-size:14px;line-height:1.4;display:none';document.body.appendChild(pop)}
+  if(pop.style.display==='block'){pop.style.display='none';return}
+  var L=nudgeList();pop.innerHTML='<b style="display:block;margin-bottom:4px">✦ Nudges for today</b>'+(L.length?L.map(function(o){return '<div style="margin-top:8px">'+o.t+'</div>'}).join(''):'<div style="margin-top:8px">Nothing to nudge today — nice.</div>');
+  var r=$('#npill').getBoundingClientRect();pop.style.left=Math.max(12,Math.min(r.left,innerWidth-344))+'px';
+  /* open upward when the pill sits low on screen, so the panel never runs off the bottom */
+  if(r.bottom>innerHeight*0.55){pop.style.top='auto';pop.style.bottom=(innerHeight-r.top+8)+'px'}else{pop.style.bottom='auto';pop.style.top=(r.bottom+8)+'px'}
+  pop.style.display='block'}
+document.addEventListener('click',function(e){var pop=$('#npanel');if(pop&&pop.style.display==='block'&&!pop.contains(e.target)&&!(e.target.closest&&e.target.closest('#npill')))pop.style.display='none'});
 /* ============ home ============ */
 var FILTERS=[['all','All'],['priority','★ Priority'],['due-soon','Due soon'],['in-progress','In progress'],['untouched','Untouched'],['wins','Wins']],filt='all';
 function renderHome(){
   $('#today').textContent=nice(TODAY)+', '+TODAY.getFullYear()+'  ·  every little thing in its folder ♡';
+  try{nudgePill()}catch(e){}
   $('#chips').innerHTML=FILTERS.map(function(f){return '<button class="chip'+(f[0]===filt?' on':'')+'" data-f="'+f[0]+'">'+f[1]+'</button>'}).join('');
   $('#map').innerHTML=BUCKETS.map(function(b,i){var s=summary(b.k);var hide=filt!=='all'&&s.tags.indexOf(filt)<0;
     return '<button class="folder'+(hide?' hide':'')+(b.ext?' ext':'')+'" data-k="'+b.k+'" style="--c:'+pal(i,b)[0]+';--d:'+pal(i,b)[1]+';animation-delay:'+(i*35)+'ms"><span class="tab"></span><span class="body">'+
@@ -1651,7 +1678,7 @@ function drawWrapped(b){var A=wrapAll(wrapOff),w=A.w,h=head(b,'Your month across
   return h}
 function wrapPill(){var el=$('#wpname'),bt=$('#wpill');if(!el)return;var ready=TODAY.getDate()<=7&&wrapAll(1).any;el.textContent=ready?FMN[wrapMonth(1).getMonth()]+' wrapped':'Wrapped';bt.classList.toggle('ready',ready);
   var tp=$('#tpill');if(tp){var r=tp.getBoundingClientRect();if(r.width)document.documentElement.style.setProperty('--wpr',(window.innerWidth-r.left+8)+'px');var wr=bt.getBoundingClientRect();if(wr.width)document.documentElement.style.setProperty('--spr',(window.innerWidth-r.left+8+wr.width+8)+'px');var sp0=$('#spill');if(sp0&&wr.width){var sr=sp0.getBoundingClientRect();document.documentElement.style.setProperty('--cpr',(window.innerWidth-r.left+8+wr.width+8+sr.width+8)+'px')}}
-  try{cheerPill()}catch(e){}setTimeout(placePills,30);
+  try{cheerPill()}catch(e){}try{nudgePill()}catch(e){}setTimeout(placePills,30);
   var sp=$('#spill');if(sp){var an=astroNow(),ltk=[];try{ltk=ltKeysAhead(3)}catch(e){}sp.classList.toggle('ready',!!(an.d||an.w||an.m||ltk.length))}}
 
 /* ===== charts: bars / line toggle ===== */
